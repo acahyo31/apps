@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -192,7 +193,7 @@ export default function NewLeaveRequestPage() {
               </div>
                <div className="space-y-2">
                   <Label htmlFor="position-filter">Jabatan</Label>
-                   <Select value={positionFilter} onValueChange={setPositionFilter} disabled={siteFilter === 'all'}>
+                   <Select value={positionFilter} onValueChange={(value) => { setPositionFilter(value); setSelectedEmployee(''); }} disabled={siteFilter === 'all'}>
                     <SelectTrigger id="position-filter">
                       <SelectValue placeholder={siteFilter === 'all' ? 'Pilih proyek dulu' : 'Semua Jabatan'} />
                     </SelectTrigger>
