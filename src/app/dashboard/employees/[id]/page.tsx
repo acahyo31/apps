@@ -1,3 +1,4 @@
+
 import { getEmployee } from '@/actions/employees';
 import { getLeaveRequestsByEmployeeId } from '@/actions/leave';
 import { notFound } from 'next/navigation';
@@ -24,14 +25,14 @@ export default async function EmployeeProfilePage({ params }: { params: { id: st
     .filter((p): p is Position => !!p);
 
   // Pass raw date objects or ISO strings to the client component
-  const employee: Employee = {
+  const employee: EmployeeWithPosition = {
     ...employeeData,
     positionDetails: positionDetails,
     leaveHistory: leaveHistoryData.map(req => ({
       ...req,
       startDate: new Date(req.startDate).toISOString(), // Pass as ISO string
       endDate: new Date(req.endDate).toISOString(),     // Pass as ISO string
-    })) as LeaveRequest[],
+    })),
   };
 
   return <EmployeeProfileClientPage employee={employee} />;

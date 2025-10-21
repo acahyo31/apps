@@ -1,4 +1,5 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import ReviewSeparationsClientPage from './client-page';
@@ -14,7 +15,7 @@ export default async function ReviewSeparationsPage() {
 
   const allEmployees = await getEmployees();
   
-  const pendingPhkEmployees = allEmployees.filter(
+  const pendingPhkEmployees: Employee[] = allEmployees.filter(
     (emp) => emp.employeeStatus === 'Pending PHK Approval'
   );
 

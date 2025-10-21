@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
 import type { PaymentRequest } from '@/lib/types';
-import { createPaymentRequest as createPaymentRequestFromFuel } from './fuel'; // Renaming to avoid conflict
+import { createPaymentRequest as createPaymentRequestImpl } from './fuel'; // Renaming to avoid conflict
 
 
 // Helper to upload base64 file to Firebase Storage and get URL
@@ -33,7 +33,7 @@ async function uploadFileAndGetURL(path: string, base64Data: string): Promise<{ 
 export async function createPaymentRequest(
     data: Omit<PaymentRequest, 'id' | 'status' | 'requestDate'> & { documentDataUri?: string }
 ): Promise<{ success: boolean; message: string; newRequest?: PaymentRequest; }> {
-    return createPaymentRequestFromFuel(data); // Defer to the implementation in fuel.ts
+    return createPaymentRequestImpl(data);
 }
 
 
