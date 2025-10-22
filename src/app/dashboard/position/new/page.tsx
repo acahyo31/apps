@@ -50,7 +50,7 @@ export default function NewPositionPage() {
         fetchSites();
     }, []);
 
-    const availableSites = user?.role === 'Admin Proyek' 
+    const availableSites = user?.role === 'Admin Proyek' && user.siteIds
         ? allSites.filter(site => user.siteIds?.includes(site.id))
         : allSites;
 
