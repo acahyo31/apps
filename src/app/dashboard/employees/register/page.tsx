@@ -2,12 +2,12 @@
 
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
-import NewEmployeePageClient from './client-page';
+import RegisterEmployeeClientPage from './client-page';
 import { getDepartments } from '@/actions/departments';
 import { getPositions } from '@/actions/positions';
-import { getSites } from '@/actions/sites';
+import { getSites, getSitesByIds } from '@/actions/sites';
 import { getCandidateById } from '@/actions/candidates';
-import type { Candidate } from '@/lib/types';
+import type { Candidate, Site } from '@/lib/types';
 
 export default async function RegisterEmployeePage({ searchParams }: { searchParams: { candidateId?: string } }) {
   const user = await getAdminSession();
@@ -15,11 +15,17 @@ export default async function RegisterEmployeePage({ searchParams }: { searchPar
   if (!user || !['Administrator', 'HR', 'Rekrutmen', 'Admin Proyek'].includes(user.role)) {
     redirect('/dashboard');
   }
-
-  const [departments, positions, sites] = await Promise.all([
+  
+  let availableSites: Site[] = [];
+  if (user.role === 'Admin Proyek' && user.siteIds && user.siteIds.length > 0) {
+    availableSites = await getSitesByIds(user.siteIds);
+  } else if (user.role !== 'Admin Proyek') {
+    availableSites = await getSites();
+  }
+  
+  const [departments, positions] = await Promise.all([
     getDepartments(),
     getPositions(),
-    getSites(),
   ]);
 
   let candidate: Candidate | null = null;
@@ -28,10 +34,10 @@ export default async function RegisterEmployeePage({ searchParams }: { searchPar
   }
 
   return (
-    <NewEmployeePageClient
+    <RegisterEmployeeClientPage
       departments={departments}
       positions={positions}
-      sites={sites}
+      sites={availableSites}
       user={user}
       candidate={candidate}
     />

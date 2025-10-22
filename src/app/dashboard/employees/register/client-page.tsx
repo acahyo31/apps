@@ -42,18 +42,24 @@ import { getCandidateById, updateCandidate } from '@/actions/candidates';
 import { useUser } from '@/contexts/user-context';
 
 
-export default function RegisterEmployeeClientPage() {
+export default function RegisterEmployeeClientPage({
+  user,
+  departments,
+  positions: initialPositions,
+  sites: initialSites,
+  candidate,
+}: {
+  user: User;
+  departments: any[];
+  positions: Position[];
+  sites: Site[];
+  candidate: Candidate | null;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { toast } = useToast();
-  const user = useUser();
   
   const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true);
-
-  const [candidate, setCandidate] = useState<Candidate | undefined | null>(undefined);
-  const [positions, setPositions] = useState<Position[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
+  const [pageLoading, setPageLoading] = useState(false);
 
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>();
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -62,51 +68,30 @@ export default function RegisterEmployeeClientPage() {
   const [employeeName, setEmployeeName] = useState('');
   const [siteLocation, setSiteLocation] = useState('');
 
-  useEffect(() => {
-    const candidateId = searchParams.get('candidateId');
-    
-    const fetchData = async () => {
-      setPageLoading(true);
-      try {
-        const [pos, siteData] = await Promise.all([
-          getPositions(),
-          getSites(),
-        ]);
-        setPositions(pos);
-        setSites(siteData);
+  const isProjectAdminWithOneSite = user.role === 'Admin Proyek' && initialSites.length === 1;
 
-        if (candidateId) {
-            const candidateData = await getCandidateById(candidateId);
-            setCandidate(candidateData);
-            if (candidateData) {
-                setEmployeeName(candidateData.name);
-                setSiteLocation(candidateData.siteLocation || '');
-                if (candidateData.dateOfBirth) {
-                    setDateOfBirth(new Date(candidateData.dateOfBirth));
-                }
-                const initialPosition = pos.find(p => p.name === candidateData.positionApplied);
-                if (initialPosition) {
-                    setSelectedPositions([initialPosition.name]);
-                }
-            }
-        }
-      } catch (error) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Failed to fetch initial data.',
-        });
-      } finally {
-        setPageLoading(false);
+  useEffect(() => {
+    if (candidate) {
+      setEmployeeName(candidate.name);
+      // Set siteLocation based on candidate or admin's single assigned site
+      setSiteLocation(candidate.siteLocation || (isProjectAdminWithOneSite ? initialSites[0].name : ''));
+      if (candidate.dateOfBirth) {
+        setDateOfBirth(new Date(candidate.dateOfBirth));
       }
-    };
-    fetchData();
-  }, [searchParams, toast]);
+      const initialPosition = initialPositions.find(p => p.name === candidate.positionApplied);
+      if (initialPosition) {
+        setSelectedPositions([initialPosition.name]);
+      }
+    } else if (isProjectAdminWithOneSite) {
+        // Auto-select project for Admin Proyek with one site
+        setSiteLocation(initialSites[0].name);
+    }
+  }, [candidate, isProjectAdminWithOneSite, initialSites, initialPositions]);
   
   const handleSiteChange = (value: string) => {
     setSiteLocation(value);
     setSelectedPositions(prev => prev.filter(posName => {
-      const positionDetails = positions.find(p => p.name === posName);
+      const positionDetails = initialPositions.find(p => p.name === posName);
       return !positionDetails?.projectName || positionDetails.projectName === value;
     }));
     setPositionToAdd('');
@@ -114,10 +99,10 @@ export default function RegisterEmployeeClientPage() {
 
   const filteredPositions = useMemo(() => {
     if (!siteLocation) return [];
-    const site = sites.find(s => s.name === siteLocation);
+    const site = initialSites.find(s => s.name === siteLocation);
     if (!site) return [];
-    return positions.filter(p => !p.projectName || p.projectName === site.name);
-  }, [positions, siteLocation, sites]);
+    return initialPositions.filter(p => !p.projectName || p.projectName === site.name);
+  }, [initialPositions, siteLocation, initialSites]);
 
   const addPosition = () => {
     const position = filteredPositions.find(p => p.name === positionToAdd);
@@ -200,7 +185,7 @@ export default function RegisterEmployeeClientPage() {
             title: 'Success!',
             description: 'New employee has been registered and is pending verification.',
         });
-        const redirectUrl = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard/employees';
+        const redirectUrl = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard';
         router.push(redirectUrl);
         router.refresh();
     } catch (error) {
@@ -402,12 +387,18 @@ export default function RegisterEmployeeClientPage() {
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
                         <Label htmlFor="siteLocation">Lokasi/Site Kerja <span className="text-destructive">*</span></Label>
-                        <Select name="siteLocation" value={siteLocation} onValueChange={handleSiteChange} required>
+                        <Select 
+                            name="siteLocation" 
+                            value={siteLocation} 
+                            onValueChange={handleSiteChange} 
+                            required 
+                            disabled={isProjectAdminWithOneSite}
+                        >
                         <SelectTrigger id="siteLocation-select">
                             <SelectValue placeholder="Pilih Lokasi/Site" />
                         </SelectTrigger>
                         <SelectContent>
-                            {sites.map((site) => (
+                            {initialSites.map((site) => (
                             <SelectItem key={site.id} value={site.name}>{site.name}</SelectItem>
                             ))}
                         </SelectContent>
