@@ -4,47 +4,76 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { User, Candidate } from '@/lib/types';
-import { Users, UserCheck, UserPlus, Clock, CalendarDays } from 'lucide-react';
+import { Users, UserPlus, Clock, CalendarDays } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { format, startOfWeek, isAfter } from 'date-fns';
+import { startOfWeek, isAfter } from 'date-fns';
 import QuickNikCheck from './quick-nik-check';
 import { getEmployees } from '@/actions/employees';
 import { getCandidates } from '@/actions/candidates';
 import { Badge } from '@/components/ui/badge';
+import { getSitesByIds } from '@/actions/sites';
 
 
-async function getDashboardData() {
+async function getDashboardData(user: User) {
     const [allEmployees, allCandidates] = await Promise.all([
         getEmployees(),
         getCandidates(),
     ]);
+
+    let filteredCandidates = allCandidates;
+    if (user.role === 'Rekrutmen' && user.projectAccess === 'assigned' && user.siteIds) {
+        const userSites = await getSitesByIds(user.siteIds);
+        const userSiteNames = userSites.map(s => s.name);
+        filteredCandidates = allCandidates.filter(c => c.siteLocation && userSiteNames.includes(c.siteLocation));
+    }
+
 
     const today = new Date();
     const startOfThisWeek = startOfWeek(today, { weekStartsOn: 1 }); // Monday
 
     const pendingReviewCount = allEmployees.filter(e => e.employeeStatus === 'pending').length;
     
-    const newThisWeek = allCandidates.filter(c => {
+    const newThisWeek = filteredCandidates.filter(c => {
         const appliedDate = new Date(c.appliedDate);
         return isAfter(appliedDate, startOfThisWeek);
     });
     
-    const pendingCandidates = allCandidates.filter(c => c.status === 'Menunggu' || c.status === 'Interview');
+    const pendingCandidates = filteredCandidates.filter(c => c.status === 'Menunggu' || c.status === 'Interview');
+    
+    const aggregateByPositionAndProject = (candidates: Candidate[]) => {
+      return candidates.reduce((acc, candidate) => {
+        const key = `${candidate.positionApplied}-${candidate.siteLocation || 'N/A'}`;
+        if (!acc[key]) {
+          acc[key] = {
+            position: candidate.positionApplied,
+            project: candidate.siteLocation || 'N/A',
+            count: 0,
+          };
+        }
+        acc[key].count++;
+        return acc;
+      }, {} as Record<string, { position: string; project: string; count: number }>);
+    };
+
+    const totalCandidatesAggregated = Object.values(aggregateByPositionAndProject(filteredCandidates));
+    const newThisWeekAggregated = Object.values(aggregateByPositionAndProject(newThisWeek));
+
 
     return {
         allEmployees,
         allCandidates,
-        totalCandidates: allCandidates.length,
+        totalCandidates: filteredCandidates.length,
+        totalCandidatesAggregated,
         pendingReviewCount,
         newThisWeekCount: newThisWeek.length,
-        newThisWeek,
+        newThisWeekAggregated,
         pendingCandidates,
     };
 }
 
 export default async function RecruitmentDashboard({ user }: { user: User }) {
-    const data = await getDashboardData();
+    const data = await getDashboardData(user);
 
     return (
         <div className="space-y-6">
@@ -56,14 +85,21 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.totalCandidates}</div>
-                        <ScrollArea className="h-24 mt-2">
+                        <ScrollArea className="h-40 mt-2">
                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Proyek</TableHead>
+                                        <TableHead>Posisi</TableHead>
+                                        <TableHead className="text-right">Jumlah</TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 <TableBody>
-                                    {data.allCandidates.slice(0, 5).map(candidate => (
-                                        <TableRow key={candidate.id} className="text-xs">
-                                            <TableCell className="font-medium p-1">{candidate.name}</TableCell>
-                                            <TableCell className="p-1">{candidate.positionApplied}</TableCell>
-                                            <TableCell className="p-1 text-right">{candidate.siteLocation}</TableCell>
+                                    {data.totalCandidatesAggregated.map((item, index) => (
+                                        <TableRow key={index} className="text-xs">
+                                            <TableCell className="font-medium p-1">{item.project}</TableCell>
+                                            <TableCell className="p-1">{item.position}</TableCell>
+                                            <TableCell className="p-1 text-right">{item.count}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -78,14 +114,21 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.newThisWeekCount}</div>
-                         <ScrollArea className="h-24 mt-2">
+                         <ScrollArea className="h-40 mt-2">
                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Proyek</TableHead>
+                                        <TableHead>Posisi</TableHead>
+                                        <TableHead className="text-right">Jumlah</TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 <TableBody>
-                                    {data.newThisWeek.slice(0, 5).map(candidate => (
-                                        <TableRow key={candidate.id} className="text-xs">
-                                            <TableCell className="font-medium p-1">{candidate.name}</TableCell>
-                                            <TableCell className="p-1">{candidate.positionApplied}</TableCell>
-                                            <TableCell className="p-1 text-right">{candidate.siteLocation}</TableCell>
+                                    {data.newThisWeekAggregated.map((item, index) => (
+                                        <TableRow key={index} className="text-xs">
+                                            <TableCell className="font-medium p-1">{item.project}</TableCell>
+                                            <TableCell className="p-1">{item.position}</TableCell>
+                                            <TableCell className="p-1 text-right">{item.count}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -128,7 +171,7 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
                                 <TableRow>
                                     <TableHead>Nama Kandidat</TableHead>
                                     <TableHead>Posisi Dilamar</TableHead>
-                                    <TableHead>Tanggal Melamar</TableHead>
+                                    <TableHead>Proyek</TableHead>
                                     <TableHead>Status</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -138,7 +181,7 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
                                         <TableRow key={candidate.id}>
                                             <TableCell className="font-medium">{candidate.name}</TableCell>
                                             <TableCell>{candidate.positionApplied}</TableCell>
-                                            <TableCell>{format(new Date(candidate.appliedDate), 'PPP')}</TableCell>
+                                            <TableCell>{candidate.siteLocation}</TableCell>
                                             <TableCell><Badge variant="secondary">{candidate.status}</Badge></TableCell>
                                         </TableRow>
                                     ))
