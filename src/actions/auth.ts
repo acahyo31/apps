@@ -8,6 +8,7 @@ import type { User, Employee } from '@/lib/types';
 import { cookies } from 'next/headers';
 import { getEmployee } from './employees';
 import { getUser } from './users';
+import { createActivityLog } from './logs';
 
 const ADMIN_SESSION_COOKIE_NAME = 'admin-session';
 const EMPLOYEE_SESSION_COOKIE_NAME = 'employee-session';
@@ -40,6 +41,15 @@ export async function authenticateUser(
                         maxAge: 60 * 60 * 24, // 1 day
                         path: '/',
                     });
+
+                    await createActivityLog({
+                        userId: userDoc.id,
+                        userName: user.name,
+                        userRole: user.role,
+                        action: 'LOGIN',
+                        description: `Admin user ${user.name} logged in.`,
+                    });
+                    
                     return { success: true, message: 'Admin login successful.', userType: 'admin' };
                 }
             }
@@ -73,6 +83,14 @@ export async function authenticateUser(
                         secure: process.env.NODE_ENV === 'production',
                         maxAge: 60 * 60 * 24 * 7, // 1 week
                         path: '/',
+                    });
+                    
+                    await createActivityLog({
+                        userId: employeeDoc.id,
+                        userName: employee.name,
+                        userRole: 'Employee',
+                        action: 'LOGIN',
+                        description: `Employee ${employee.name} logged in as ${userType}.`,
                     });
                     
                     if (userType === 'driver') {

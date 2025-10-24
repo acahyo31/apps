@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -184,7 +185,7 @@ export default function NewEmployeePageClient({
     } as Partial<Employee>;
     
     try {
-        await createEmployee(employeeData, user?.role);
+        await createEmployee(employeeData, user.id, user.name, user.role);
         toast({
             title: 'Sukses!',
             description: 'Karyawan baru berhasil diregistrasi.',

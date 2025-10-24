@@ -57,6 +57,7 @@ import {
   UserMinus,
   UserSearch,
   UserSquare2,
+  FileClock,
 } from "lucide-react";
 import type { AppSettings, User, Role, MenuOrderItem } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -122,6 +123,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'settings', href: "/dashboard/settings", icon: Settings, label: lang === 'id' ? "Pengaturan" : "Settings" },
   { id: 'hse', href: "/dashboard/hse", icon: ShieldCheck, label: "Report HSE" },
   { id: 'hse-fines', href: "/dashboard/hse/fines", icon: CircleDollarSign, label: "Pengaturan Denda" },
+  { id: 'activity-log', href: "/dashboard/activity-log", icon: FileClock, label: "Log Aktivitas" },
 ];
 
 const staticMenuOrder: MenuOrderItem[] = [
@@ -166,6 +168,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'driver-access' },
     { id: 'pj-access' },
     { id: 'settings' },
+    { id: 'activity-log' },
 ];
 
 

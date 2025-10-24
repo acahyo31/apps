@@ -452,3 +452,13 @@ export type WarehouseItem = {
     location?: string;
     price?: number;
 };
+
+export type ActivityLog = {
+    id: string;
+    timestamp: Date | string;
+    userId: string;
+    userName: string;
+    userRole: string;
+    action: string; // e.g., 'LOGIN', 'CREATE_EMPLOYEE', 'UPDATE_PURCHASE_REQUEST'
+    description: string;
+};

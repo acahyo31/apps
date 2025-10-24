@@ -9,6 +9,7 @@ import type { Employee } from '@/lib/types';
 import { format } from 'date-fns';
 import { createHash } from 'crypto';
 import { getSitesByIds } from './sites';
+import { createActivityLog } from './logs';
 
 
 // Helper to convert Firestore Timestamps to Dates in a document
@@ -116,7 +117,7 @@ export async function getEmployee(id: string): Promise<Employee | null> {
 }
 
 // Create a new employee
-export async function createEmployee(employee: Partial<Employee>, actorRole?: string): Promise<string> {
+export async function createEmployee(employee: Partial<Employee>, actorId: string, actorName: string, actorRole?: string): Promise<string> {
     // Convert numeric fields from string to number
     const numericFields: (keyof Employee)[] = [
         'basicSalary', 'mealAllowance', 'transportAllowance', 'dailyWage', 'overtimeRate',
@@ -179,6 +180,15 @@ export async function createEmployee(employee: Partial<Employee>, actorRole?: st
     // Use setDoc with the custom ID (NIK)
     const docRef = doc(db, 'employees', employeeId);
     await setDoc(docRef, employeeData);
+
+    await createActivityLog({
+        userId: actorId,
+        userName: actorName,
+        userRole: actorRole || 'Unknown',
+        action: 'CREATE_EMPLOYEE',
+        description: `Created new employee: ${employee.name} (NIK: ${employee.nik})`,
+    });
+
 
     return employeeId;
 }
