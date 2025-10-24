@@ -1,5 +1,4 @@
 
-
 import Link from 'next/link';
 import { getEmployees } from '@/actions/employees';
 import { getLeaveRequests } from '@/actions/leave';
@@ -15,6 +14,7 @@ import { getHseRecords } from '@/actions/hse';
 import { Badge } from '@/components/ui/badge';
 import ViolationChart from './violation-chart';
 import QuickEmployeeSearch from './quick-employee-search';
+import IncidentsRecapCard from './incidents-recap-card';
 
 async function getDashboardData() {
     
@@ -74,18 +74,6 @@ async function getDashboardData() {
     const totalViolations = violationRecords.length;
 
     const incidentRecords = hseRecords.filter(r => r.category === 'incident');
-    const incidentsSummary = incidentRecords.reduce((acc, record) => {
-        const key = `${record.siteLocation}-${record.positionName}`;
-        if (!acc[key]) {
-            acc[key] = {
-                project: record.siteLocation,
-                position: record.positionName,
-                count: 0
-            };
-        }
-        acc[key].count++;
-        return acc;
-    }, {} as Record<string, { project: string; position: string | undefined; count: number }>);
     
     const startOfThisWeek = startOfWeek(today, { weekStartsOn: 1 });
     const startOfThisMonth = startOfMonth(today);
@@ -102,10 +90,10 @@ async function getDashboardData() {
         violationsSummary: Object.values(violationsSummary).sort((a, b) => a.project.localeCompare(b.project) || a.position.localeCompare(b.position)),
         violationHistory: sortedViolationHistory,
         totalViolations,
+        incidentRecords,
         totalIncidents: incidentRecords.length,
         incidentsThisWeek,
         incidentsThisMonth,
-        incidentsSummary: Object.values(incidentsSummary).sort((a,b) => (a.project || '').localeCompare(b.project || '') || (a.position || '').localeCompare(b.position || ''))
     };
 }
 
@@ -173,41 +161,9 @@ export default async function HseDashboard({ user }: { user: User }) {
                 <div className="lg:col-span-1">
                     <QuickEmployeeSearch employees={data.employees} violations={data.violationRecords} />
                 </div>
-                 <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><AlertOctagon /> Rekap Laporan Insiden</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ScrollArea className="h-72">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Proyek</TableHead>
-                                    <TableHead>Jabatan</TableHead>
-                                    <TableHead className="text-right">Jumlah</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {data.incidentsSummary.length > 0 ? (
-                                    data.incidentsSummary.map((item, index) => (
-                                        <TableRow key={index}>
-                                            <TableCell className="font-medium">{item.project}</TableCell>
-                                            <TableCell>{item.position}</TableCell>
-                                            <TableCell className="text-right font-bold">{item.count}</TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={3} className="h-24 text-center">
-                                            Tidak ada data insiden.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
+                 <div className="lg:col-span-2">
+                    <IncidentsRecapCard initialIncidents={data.incidentRecords} />
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
