@@ -152,7 +152,7 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
               {filteredLogs.length > 0 ? (
                 filteredLogs.map(log => (
                   <TableRow key={log.id}>
-                    <TableCell className="text-xs">{isClient ? format(new Date(log.timestamp as any), 'dd MMM yyyy, HH:mm:ss') : 'Loading...'}</TableCell>
+                    <TableCell className="text-xs">{isClient ? format(new Date(log.timestamp as any), 'dd MMM yyyy, HH:mm:ss') : ''}</TableCell>
                     <TableCell>
                         <div className="font-medium">{log.userName}</div>
                         <div className="text-xs text-muted-foreground">{log.userRole}</div>

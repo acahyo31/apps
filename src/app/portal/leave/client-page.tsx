@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -117,7 +118,7 @@ export default function MyLeaveClientPage({
             };
 
             try {
-                await createLeaveRequest(leaveData);
+                await createLeaveRequest(leaveData, {id: employee.id, name: employee.name, role: "Employee"});
                 toast({ title: T.success, description: T.requestSuccess });
                 setIsDialogOpen(false);
                 router.push('/portal/leave'); // Navigate to refresh the data reliably

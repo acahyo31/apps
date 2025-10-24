@@ -159,7 +159,7 @@ export default function ViolationsClientPage({
                 <TableRow key={rec.id}>
                   <TableCell className="font-medium">{rec.employeeName}</TableCell>
                   <TableCell>{rec.employeePosition}</TableCell>
-                  <TableCell>{isClient ? format(new Date(rec.date), 'PPP') : 'Loading...'}</TableCell>
+                  <TableCell>{isClient ? format(new Date(rec.date), 'PPP') : ''}</TableCell>
                   <TableCell><Badge variant={getStatusVariant(rec.status)}>{rec.status}</Badge></TableCell>
                   <TableCell>
                     {rec.expiresInDays !== undefined && rec.expiresInDays > 0 ? (

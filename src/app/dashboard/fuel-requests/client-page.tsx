@@ -193,7 +193,7 @@ export default function FuelRequestsClientPage({ initialRequests, vehicles }: { 
             <TableBody>
               {filteredRequests.map(req => (
                 <TableRow key={req.id}>
-                  <TableCell>{isClient ? format(new Date(req.requestDate), 'dd MMM yyyy, HH:mm') : 'Loading...'}</TableCell>
+                  <TableCell>{isClient ? format(new Date(req.requestDate), 'dd MMM yyyy, HH:mm') : ''}</TableCell>
                   <TableCell>{req.driverName}</TableCell>
                   <TableCell>{req.vehicleId}</TableCell>
                   <TableCell>{req.fuelType} ({req.liters} L)</TableCell>
@@ -219,7 +219,7 @@ export default function FuelRequestsClientPage({ initialRequests, vehicles }: { 
                 <DialogHeader>
                     <DialogTitle>Detail Pengajuan BBM</DialogTitle>
                     <DialogDescription>
-                        Oleh {selectedRequest.driverName} pada {isClient ? format(new Date(selectedRequest.requestDate), 'dd MMM yyyy, HH:mm') : 'Loading...'}
+                        Oleh {selectedRequest.driverName} pada {isClient ? format(new Date(selectedRequest.requestDate), 'dd MMM yyyy, HH:mm') : ''}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
