@@ -1,8 +1,10 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, query, where, Timestamp, writeBatch, doc } from 'firebase/firestore';
 import type { PayrollRecord } from '@/lib/types';
+import { createActivityLog } from './logs';
 
 // Helper to convert Timestamps
 function convertTimestampsToDates(data: any): any {
@@ -18,18 +20,27 @@ function convertTimestampsToDates(data: any): any {
 
 
 // Save a new payroll record
-export async function savePayrollRecord(record: Omit<PayrollRecord, 'id'>): Promise<string> {
+export async function savePayrollRecord(record: Omit<PayrollRecord, 'id'>, actor: { id: string; name: string; role: string }): Promise<string> {
     const recordData = {
         ...record,
         generationDate: new Date(),
         paymentDate: record.paymentDate ? new Date(record.paymentDate) : new Date(),
     };
     const docRef = await addDoc(collection(db, 'payrollHistory'), recordData);
+
+    await createActivityLog({
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        action: 'GENERATE_PAYSLIP',
+        description: `Generated payslip for ${record.employeeName} for period ${record.period}.`,
+    });
+
     return docRef.id;
 }
 
 // Save a batch of payroll records
-export async function savePayrollHistoryBatch(records: Omit<PayrollRecord, 'id'>[]): Promise<{ success: boolean, count: number }> {
+export async function savePayrollHistoryBatch(records: Omit<PayrollRecord, 'id'>[], actor: { id: string; name: string; role: string }): Promise<{ success: boolean, count: number }> {
     if (!records || records.length === 0) {
         return { success: false, count: 0 };
     }
@@ -48,6 +59,15 @@ export async function savePayrollHistoryBatch(records: Omit<PayrollRecord, 'id'>
 
     try {
         await batch.commit();
+        
+        await createActivityLog({
+            userId: actor.id,
+            userName: actor.name,
+            userRole: actor.role,
+            action: 'GENERATE_PAYSLIP_BATCH',
+            description: `Generated ${records.length} payslips for period ${records[0]?.period}.`,
+        });
+
         return { success: true, count: records.length };
     } catch (error) {
         console.error("Error saving payroll history batch:", error);

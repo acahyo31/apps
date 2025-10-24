@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, setDoc, getDoc, query, where, writeBatch, Timestamp } from 'firebase/firestore';
 import type { AttendanceRecord } from '@/lib/types';
 import { getEmployees } from './employees';
+import { createActivityLog } from './logs';
 
 // Helper to convert Firestore Timestamps to Dates in a document
 function convertTimestampsToDates(docData: any) {
@@ -65,16 +66,24 @@ export async function getAttendanceByEmployeeAndPeriod(employeeId: string, perio
 
 
 // Create or update an attendance record
-export async function saveAttendanceRecord(data: Omit<AttendanceRecord, 'id'>): Promise<void> {
+export async function saveAttendanceRecord(data: Omit<AttendanceRecord, 'id'>, actor: { id: string; name: string; role: string }): Promise<void> {
   const { employeeId, period } = data;
   const docId = `${employeeId}_${period}`;
   const docRef = doc(db, 'attendance', docId);
-  const dateFromPeriod = new Date(period + '-01'); // Ensure date is correctly derived from period
+  const dateFromPeriod = new Date(period + '-01');
   await setDoc(docRef, { ...data, date: dateFromPeriod }, { merge: true });
+
+  await createActivityLog({
+    userId: actor.id,
+    userName: actor.name,
+    userRole: actor.role,
+    action: 'UPDATE_ATTENDANCE',
+    description: `Updated attendance for ${data.employeeName} for period ${period}.`,
+  });
 }
 
 // Import multiple attendance records
-export async function importAttendanceRecords(records: Omit<AttendanceRecord, 'id'>[]): Promise<void> {
+export async function importAttendanceRecords(records: Omit<AttendanceRecord, 'id'>[], actor: { id: string; name: string; role: string }): Promise<void> {
     const batch = writeBatch(db);
     
     records.forEach(record => {
@@ -85,4 +94,12 @@ export async function importAttendanceRecords(records: Omit<AttendanceRecord, 'i
     });
 
     await batch.commit();
+
+    await createActivityLog({
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        action: 'IMPORT_ATTENDANCE',
+        description: `Imported ${records.length} attendance records.`,
+    });
 }

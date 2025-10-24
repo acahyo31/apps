@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import type { Position, Allowance } from '@/lib/types';
 import { positions as staticPositions } from '@/lib/data';
+import { createActivityLog } from './logs';
 
 // Helper to convert form data to a structured Position object
 const processFormData = (data: any) => {
@@ -16,6 +17,9 @@ const processFormData = (data: any) => {
 
     if (data.salaryType === 'harian') {
         positionData.dailyWage = Number(data.dailyWage) || 0;
+        positionData.overtimeRate = Number(data.overtimeRate) || 0;
+    } else if (data.salaryType === 'jam') {
+        positionData.hourlyRate = Number(data.hourlyRate) || 0;
         positionData.overtimeRate = Number(data.overtimeRate) || 0;
     } else if (data.salaryType === 'bulanan' || data.salaryType === 'direksi') {
         positionData.monthlySalary = Number(data.monthlySalary) || 0;
@@ -77,21 +81,47 @@ export async function getPosition(id: string): Promise<Position | null> {
 }
 
 // Create a new position
-export async function createPosition(data: { [k: string]: FormDataEntryValue }): Promise<string> {
+export async function createPosition(data: { [k: string]: FormDataEntryValue }, actor: { id: string; name: string; role: string }): Promise<string> {
   const position = processFormData(data);
   const docRef = await addDoc(collection(db, 'positions'), position);
+  
+  await createActivityLog({
+    userId: actor.id,
+    userName: actor.name,
+    userRole: actor.role,
+    action: 'CREATE_POSITION',
+    description: `Created new position: ${position.name}.`,
+  });
+
   return docRef.id;
 }
 
 // Update an existing position
-export async function updatePosition(id: string, data: { [k: string]: FormDataEntryValue }): Promise<void> {
+export async function updatePosition(id: string, data: { [k: string]: FormDataEntryValue }, actor: { id: string; name: string; role: string }): Promise<void> {
   const position = processFormData(data);
   const docRef = doc(db, 'positions', id);
   await updateDoc(docRef, position);
+  
+  await createActivityLog({
+    userId: actor.id,
+    userName: actor.name,
+    userRole: actor.role,
+    action: 'UPDATE_POSITION',
+    description: `Updated position: ${position.name} (ID: ${id}).`,
+  });
 }
 
 // Delete a position
-export async function deletePosition(id: string): Promise<void> {
+export async function deletePosition(id: string, actor: { id: string; name: string; role: string }): Promise<void> {
   const docRef = doc(db, 'positions', id);
+  const position = (await getDoc(docRef)).data();
   await deleteDoc(docRef);
+  
+  await createActivityLog({
+    userId: actor.id,
+    userName: actor.name,
+    userRole: actor.role,
+    action: 'DELETE_POSITION',
+    description: `Deleted position: ${position?.name || 'N/A'} (ID: ${id}).`,
+  });
 }

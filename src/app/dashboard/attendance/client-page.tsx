@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import * as XLSX from 'xlsx';
+import { useUser } from '@/contexts/user-context';
 
 type AttendanceData = {
     [employeeId: string]: {
@@ -63,6 +64,7 @@ export default function AttendanceClientPage({
   initialProjectId?: string;
 }) {
   const router = useRouter();
+  const user = useUser();
   const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
   const [projectFilter, setProjectFilter] = useState(initialProjectId || 'all');
   const [attendanceData, setAttendanceData] = useState<AttendanceData>({});
@@ -212,7 +214,7 @@ export default function AttendanceClientPage({
   const handleInputBlur = async (employeeId: string) => {
       const employee = employees.find(e => e.id === employeeId);
       const record = attendanceData[employeeId];
-      if (!employee || !record) return;
+      if (!employee || !record || !user) return;
       
       const hasPerPositionData =
         (record.attendanceByPosition && Object.values(record.attendanceByPosition).some(v => v !== undefined)) ||
@@ -239,7 +241,7 @@ export default function AttendanceClientPage({
               potonganDenda: record.potonganDenda,
               potonganPph: record.potonganPph,
               bonus: record.bonus,
-          });
+          }, { id: user.id, name: user.name, role: user.role });
           toast({
               title: T.saved,
               description: T.saveSuccess.replace('{name}', employee.name),
