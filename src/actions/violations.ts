@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
 import type { ViolationRecord } from '@/lib/types';
+import { createActivityLog } from './logs';
 
 // Helper to convert Firestore Timestamps to Dates in a document
 function convertTimestampsToDates(docData: any) {
@@ -68,7 +69,7 @@ export async function getViolationRecords(): Promise<ViolationRecord[]> {
 }
 
 // Create a new violation record
-export async function createViolationRecord(record: Omit<ViolationRecord, 'id'>): Promise<string> {
+export async function createViolationRecord(record: Omit<ViolationRecord, 'id'>, actor: { id: string, name: string, role: string }): Promise<string> {
     const recordData: { [key: string]: any } = {
         ...record,
         date: new Date(record.date),
@@ -81,6 +82,15 @@ export async function createViolationRecord(record: Omit<ViolationRecord, 'id'>)
     }
     
     const docRef = await addDoc(collection(db, 'violations'), recordData);
+
+    await createActivityLog({
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        action: 'CREATE_VIOLATION',
+        description: `Created new violation record (${record.status}) for ${record.employeeName}.`,
+    });
+
     return docRef.id;
 }
 

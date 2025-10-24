@@ -4,8 +4,8 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { format } from 'date-fns';
+import { useRouter } from 'next/navigation';
+import { format, addMonths, differenceInMonths } from 'date-fns';
 import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -174,11 +174,11 @@ export default function RegisterEmployeeClientPage({
     
     try {
         if (!user) throw new Error("User session not found");
-        await createEmployee(employeeData, user.role);
+        await createEmployee(employeeData, user.id, user.name, user.role);
 
         // If created from a candidate, update candidate status
         if (candidate?.id) {
-            await updateCandidate(candidate.id, { status: 'Diproses' });
+            await updateCandidate(candidate.id, { status: 'Diproses' }, user.id, user.name, user.role);
         }
 
         toast({

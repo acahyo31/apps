@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import type { Candidate, CandidateStatusHistory } from '@/lib/types';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { createActivityLog } from './logs';
 
 async function uploadFileAndGetURL(base64Data: string, path: string): Promise<{ downloadURL: string; fileName: string; }> {
   if (!base64Data || !base64Data.startsWith('data:')) {
@@ -117,12 +118,27 @@ export async function createCandidate(data: Omit<Candidate, 'id' | 'appliedDate'
   const docRef = doc(db, 'candidates', candidateId);
   await setDoc(docRef, finalData);
 
+  await createActivityLog({
+    userId: data.recruiterId,
+    userName: data.recruiterName,
+    userRole: 'Rekrutmen',
+    action: 'CREATE_CANDIDATE',
+    description: `Created new candidate: ${data.name} (NIK: ${data.nik}) for position ${data.positionApplied}.`,
+  });
+
+
   return candidateId;
 }
 
 
 // Update an existing candidate
-export async function updateCandidate(id: string, updates: Partial<Omit<Candidate, 'id' | 'appliedDate'>>): Promise<void> {
+export async function updateCandidate(
+  id: string,
+  updates: Partial<Omit<Candidate, 'id' | 'appliedDate'>>,
+  actorId: string,
+  actorName: string,
+  actorRole: string
+): Promise<void> {
   const docRef = doc(db, 'candidates', id);
   const existingDoc = await getDoc(docRef);
   if (!existingDoc.exists()) {
@@ -158,6 +174,14 @@ export async function updateCandidate(id: string, updates: Partial<Omit<Candidat
   }
   
   await updateDoc(docRef, updateData);
+
+  await createActivityLog({
+    userId: actorId,
+    userName: actorName,
+    userRole: actorRole,
+    action: 'UPDATE_CANDIDATE',
+    description: `Updated candidate: ${existingData.name} (NIK: ${id}). New status: ${updates.status || 'No change'}.`,
+  });
 }
 
 // Delete a candidate

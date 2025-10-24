@@ -117,7 +117,12 @@ export async function getEmployee(id: string): Promise<Employee | null> {
 }
 
 // Create a new employee
-export async function createEmployee(employee: Partial<Employee>, actorId: string, actorName: string, actorRole?: string): Promise<string> {
+export async function createEmployee(
+  employee: Partial<Employee>,
+  actorId: string,
+  actorName: string,
+  actorRole: string
+): Promise<string> {
     // Convert numeric fields from string to number
     const numericFields: (keyof Employee)[] = [
         'basicSalary', 'mealAllowance', 'transportAllowance', 'dailyWage', 'overtimeRate',
@@ -194,7 +199,13 @@ export async function createEmployee(employee: Partial<Employee>, actorId: strin
 }
 
 // Update an existing employee
-export async function updateEmployee(id: string, employee: Partial<Employee>): Promise<void> {
+export async function updateEmployee(
+    id: string, 
+    employee: Partial<Employee>, 
+    actorId: string, 
+    actorName: string, 
+    actorRole: string
+): Promise<void> {
    // Convert numeric fields from string to number
   const numericFields: (keyof Employee)[] = [
     'basicSalary', 'mealAllowance', 'transportAllowance', 'dailyWage', 'overtimeRate',
@@ -250,6 +261,14 @@ export async function updateEmployee(id: string, employee: Partial<Employee>): P
 
   const docRef = doc(db, 'employees', id);
   await updateDoc(docRef, employeeData);
+
+  await createActivityLog({
+    userId: actorId,
+    userName: actorName,
+    userRole: actorRole || 'Unknown',
+    action: 'UPDATE_EMPLOYEE',
+    description: `Updated employee data for NIK: ${id}`,
+  });
 }
 
 // Delete an employee

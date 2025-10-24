@@ -184,7 +184,7 @@ export default function NewViolationRecordPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedEmployee || !date) {
+    if (!selectedEmployee || !date || !user) {
         toast({ variant: 'destructive', title: 'Error', description: 'Karyawan dan Tanggal wajib diisi.' });
         return;
     }
@@ -204,7 +204,7 @@ export default function NewViolationRecordPage() {
     };
     
     try {
-        await createViolationRecord(recordData);
+        await createViolationRecord(recordData, { id: user.id, name: user.name, role: user.role });
         toast({
             title: 'Sukses!',
             description: 'Catatan pelanggaran baru telah ditambahkan.',
