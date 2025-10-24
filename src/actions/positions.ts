@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import type { Position, Allowance } from '@/lib/types';
+import type { Position, Allowance, User } from '@/lib/types';
 import { positions as staticPositions } from '@/lib/data';
 import { createActivityLog } from './logs';
 
@@ -14,6 +14,10 @@ const processFormData = (data: any) => {
         salaryType: data.salaryType,
         projectName: data.projectName,
     };
+
+    if (!positionData.name || !positionData.salaryType) {
+        throw new Error('Nama Jabatan dan Tipe Gaji wajib diisi.');
+    }
 
     if (data.salaryType === 'harian') {
         positionData.dailyWage = Number(data.dailyWage) || 0;
@@ -81,7 +85,7 @@ export async function getPosition(id: string): Promise<Position | null> {
 }
 
 // Create a new position
-export async function createPosition(data: { [k: string]: FormDataEntryValue }, actor: { id: string; name: string; role: string }): Promise<string> {
+export async function createPosition(data: { [k: string]: FormDataEntryValue }, actor: User): Promise<string> {
   const position = processFormData(data);
   const docRef = await addDoc(collection(db, 'positions'), position);
   
@@ -97,7 +101,7 @@ export async function createPosition(data: { [k: string]: FormDataEntryValue }, 
 }
 
 // Update an existing position
-export async function updatePosition(id: string, data: { [k: string]: FormDataEntryValue }, actor: { id: string; name: string; role: string }): Promise<void> {
+export async function updatePosition(id: string, data: { [k: string]: FormDataEntryValue }, actor: User): Promise<void> {
   const position = processFormData(data);
   const docRef = doc(db, 'positions', id);
   await updateDoc(docRef, position);
@@ -112,7 +116,7 @@ export async function updatePosition(id: string, data: { [k: string]: FormDataEn
 }
 
 // Delete a position
-export async function deletePosition(id: string, actor: { id: string; name: string; role: string }): Promise<void> {
+export async function deletePosition(id: string, actor: User): Promise<void> {
   const docRef = doc(db, 'positions', id);
   const position = (await getDoc(docRef)).data();
   await deleteDoc(docRef);

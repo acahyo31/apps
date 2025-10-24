@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useEffect } from 'react';
 import { format } from 'date-fns';
 import {
   Card,
@@ -66,6 +67,11 @@ export default function KoperasiOrdersClientPage({ initialOrders }: { initialOrd
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   // State for the modal form
   const [newStatus, setNewStatus] = useState<KoperasiOrder['status'] | ''>('');
@@ -144,7 +150,7 @@ export default function KoperasiOrdersClientPage({ initialOrders }: { initialOrd
               {orders.length > 0 ? (
                 orders.map((order) => (
                   <TableRow key={order.id}>
-                    <TableCell>{format(new Date(order.orderDate), 'PPP')}</TableCell>
+                    <TableCell>{isClient ? format(new Date(order.orderDate), 'PPP') : ''}</TableCell>
                     <TableCell className="font-medium">{order.employeeName}</TableCell>
                     <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
                     <TableCell><Badge variant={getStatusVariant(order.status)}>{order.status}</Badge></TableCell>
@@ -165,7 +171,7 @@ export default function KoperasiOrdersClientPage({ initialOrders }: { initialOrd
           <DialogContent className="max-w-3xl">
               <DialogHeader>
                   <DialogTitle>Detail Pesanan #{selectedOrder?.id.substring(0, 6)}</DialogTitle>
-                  <DialogDescription>Dipesan oleh {selectedOrder?.employeeName} pada {selectedOrder && format(new Date(selectedOrder.orderDate), 'PPP')}</DialogDescription>
+                  <DialogDescription>Dipesan oleh {selectedOrder?.employeeName} pada {selectedOrder && isClient ? format(new Date(selectedOrder.orderDate), 'PPP') : ''}</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 max-h-[70vh] overflow-y-auto">
                   <div>

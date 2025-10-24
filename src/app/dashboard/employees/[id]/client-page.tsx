@@ -80,13 +80,12 @@ export default function EmployeeProfileClientPage({ employee, isPortalView = fal
         setIsClient(true);
     }, []);
 
-    const formatDate = (date: string | Date | undefined): string | undefined => {
-        if (!date) return undefined;
-        const dateObj = typeof date === 'string' ? parseISO(date) : date;
+    const formatDate = (date: string | Date | undefined): string => {
+        if (!date) return 'N/A';
         try {
+            const dateObj = typeof date === 'string' ? parseISO(date) : date;
             return format(dateObj, 'PPP');
         } catch (error) {
-            console.error("Invalid date format:", date);
             return 'Invalid Date';
         }
     };
