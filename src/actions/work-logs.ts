@@ -33,10 +33,13 @@ export async function getWorkLogs(
     { userId }: { userId?: string } = {}
 ): Promise<WorkLog[]> {
   try {
-    let q = query(collection(db, 'workLogs'), orderBy('date', 'desc'));
-    
+    const logsRef = collection(db, 'workLogs');
+    let q;
+
     if (userId) {
-        q = query(q, where('userId', '==', userId));
+      q = query(logsRef, where('userId', '==', userId));
+    } else {
+      q = query(logsRef);
     }
     
     const querySnapshot = await getDocs(q);
@@ -45,7 +48,10 @@ export async function getWorkLogs(
         const data = convertTimestampsToDates(doc.data());
         logs.push({ id: doc.id, ...data } as WorkLog);
     });
-    return logs;
+
+    // Sort logs by date in descending order in the application code
+    return logs.sort((a, b) => new Date(b.date as string).getTime() - new Date(a.date as string).getTime());
+
   } catch (error) {
     console.error("Error fetching work logs:", error);
     return [];
