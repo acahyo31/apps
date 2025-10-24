@@ -24,13 +24,26 @@ export default async function CandidatesPage() {
   }
 
 
-  const [candidatesData, positionsData] = await Promise.all([
+  const [allCandidates, positionsData] = await Promise.all([
     getCandidates(),
     getPositions(),
   ]);
+  
+  // Filter candidates based on user's site access
+  const filteredCandidates = allCandidates.filter(candidate => {
+    if (user.role === 'Administrator' || user.role === 'HR' || user.projectAccess === 'all') {
+      return true; // Show all candidates
+    }
+    if (user.role === 'Rekrutmen' && user.projectAccess === 'assigned') {
+      const userSiteNames = availableSites.map(s => s.name);
+      return candidate.siteLocation && userSiteNames.includes(candidate.siteLocation);
+    }
+    return false; // Default to not showing if no explicit permission
+  });
+
 
   // Serialize date objects in statusHistory to prevent hydration errors.
-  const serializedCandidates = candidatesData.map(candidate => ({
+  const serializedCandidates = filteredCandidates.map(candidate => ({
     ...candidate,
     appliedDate: new Date(candidate.appliedDate).toISOString(),
     dateOfBirth: candidate.dateOfBirth ? new Date(candidate.dateOfBirth).toISOString() : undefined,
