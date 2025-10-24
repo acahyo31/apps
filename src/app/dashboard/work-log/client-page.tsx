@@ -48,7 +48,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2, Eye } from 'lucide-react';
+import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2, Eye, CircleDot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WorkLog, User, WorkLogCategory } from '@/lib/types';
 import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs';
@@ -75,14 +75,26 @@ type GroupedLog = {
 const getPriorityVariant = (category?: WorkLogCategory) => {
     switch (category) {
         case 'High Priority':
-            return 'bg-yellow-400/20 text-yellow-700';
+            return 'border-yellow-400/80 bg-yellow-400/10';
         case 'Urgent Priority':
-            return 'bg-red-400/20 text-red-700';
+            return 'border-red-400/80 bg-red-400/10';
         case 'Low Priority':
         default:
-            return 'bg-green-400/20 text-green-700';
+            return 'border-green-400/80 bg-green-400/10';
     }
 };
+
+const getPriorityDot = (category?: WorkLogCategory) => {
+    switch (category) {
+        case 'High Priority':
+            return 'text-yellow-500';
+        case 'Urgent Priority':
+            return 'text-red-500';
+        case 'Low Priority':
+        default:
+            return 'text-green-500';
+    }
+}
 
 
 export default function WorkLogClientPage({
@@ -219,7 +231,7 @@ export default function WorkLogClientPage({
                 description: entry.description, 
                 date: combinedDate,
                 category: entry.category,
-            });
+            }, { id: currentUser.id, name: currentUser.name, role: currentUser.role });
             toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
             setIsDialogOpen(false);
             router.refresh();
@@ -265,7 +277,7 @@ export default function WorkLogClientPage({
   const handleDelete = (id: string) => {
     startTransition(async () => {
       try {
-        await deleteWorkLog(id);
+        await deleteWorkLog(id, { id: currentUser.id, name: currentUser.name, role: currentUser.role });
         toast({ title: 'Sukses!', description: 'Catatan telah dihapus.' });
         setLogs(prev => prev.filter(log => log.id !== id));
       } catch (error) {
@@ -424,43 +436,58 @@ export default function WorkLogClientPage({
       </Dialog>
       
       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Detail Catatan Kerja</DialogTitle>
+            <DialogTitle>Detail Catatan Kerja: {selectedGroup?.userName}</DialogTitle>
             <DialogDescription>
-              Oleh {selectedGroup?.userName} pada {selectedGroup && format(new Date(selectedGroup.date as string), 'PPP')}
+              {selectedGroup && format(new Date(selectedGroup.date as string), 'PPPP')}
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="max-h-[60vh] p-1">
             <div className="space-y-4 py-4 pr-4">
               {selectedGroup?.logs.map(log => (
-                <div key={log.id} className={cn("space-y-2 border-l-4 pl-4 py-2", getPriorityVariant(log.category))}>
-                  <div className="flex justify-between items-baseline">
-                    <h4 className="font-semibold">{log.title}</h4>
-                    <p className="text-xs text-muted-foreground">{format(new Date(log.date as string), 'HH:mm')}</p>
-                  </div>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{log.description}</p>
-                   {log.userId === currentUser.id && (
-                     <div className="flex gap-2 justify-end pt-2">
-                         <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(log)}><Pencil className="h-3 w-3 mr-1" /> Edit</Button>
-                         <AlertDialog>
+                <Card key={log.id} className={cn("overflow-hidden", getPriorityVariant(log.category))}>
+                  <CardContent className="p-4">
+                    <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-4">
+                      <div className="text-sm font-semibold text-muted-foreground pt-0.5">
+                        {format(new Date(log.date as string), 'HH:mm')}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <CircleDot className={cn("h-4 w-4", getPriorityDot(log.category))} />
+                          <h4 className="font-semibold text-card-foreground">{log.title}</h4>
+                        </div>
+                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                          {log.description}
+                        </p>
+                      </div>
+                      {log.userId === currentUser.id && (
+                        <div className="flex flex-col gap-1">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenDialog(log)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3 w-3 mr-1" /> Hapus</Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Hapus Catatan?</AlertDialogTitle>
-                                    <AlertDialogDescription>Aksi ini tidak dapat dibatalkan.</AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => {handleDelete(log.id); setIsDetailDialogOpen(false);}}>Hapus</AlertDialogAction>
-                                </AlertDialogFooter>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Hapus Catatan?</AlertDialogTitle>
+                                <AlertDialogDescription>Aksi ini tidak dapat dibatalkan.</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Batal</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => {handleDelete(log.id); setIsDetailDialogOpen(false);}}>Hapus</AlertDialogAction>
+                              </AlertDialogFooter>
                             </AlertDialogContent>
-                        </AlertDialog>
+                          </AlertDialog>
+                        </div>
+                      )}
                     </div>
-                   )}
-                </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           </ScrollArea>
