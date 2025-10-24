@@ -23,13 +23,12 @@ async function getDashboardData() {
     const today = new Date();
     const startOfThisWeek = startOfWeek(today, { weekStartsOn: 1 }); // Monday
 
-    const activeEmployeesCount = allEmployees.filter(e => e.employeeStatus === 'active').length;
     const pendingReviewCount = allEmployees.filter(e => e.employeeStatus === 'pending').length;
     
-    const newThisWeekCount = allCandidates.filter(c => {
+    const newThisWeek = allCandidates.filter(c => {
         const appliedDate = new Date(c.appliedDate);
         return isAfter(appliedDate, startOfThisWeek);
-    }).length;
+    });
     
     const pendingCandidates = allCandidates.filter(c => c.status === 'Menunggu' || c.status === 'Interview');
 
@@ -37,9 +36,9 @@ async function getDashboardData() {
         allEmployees,
         allCandidates,
         totalCandidates: allCandidates.length,
-        activeEmployeesCount,
         pendingReviewCount,
-        newThisWeekCount,
+        newThisWeekCount: newThisWeek.length,
+        newThisWeek,
         pendingCandidates,
     };
 }
@@ -50,22 +49,48 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
     return (
         <div className="space-y-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <Card>
+                <Card className="lg:col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Kandidat</CardTitle>
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.totalCandidates}</div>
+                        <ScrollArea className="h-24 mt-2">
+                            <Table>
+                                <TableBody>
+                                    {data.allCandidates.slice(0, 5).map(candidate => (
+                                        <TableRow key={candidate.id} className="text-xs">
+                                            <TableCell className="font-medium p-1">{candidate.name}</TableCell>
+                                            <TableCell className="p-1">{candidate.positionApplied}</TableCell>
+                                            <TableCell className="p-1 text-right">{candidate.siteLocation}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
                     </CardContent>
                 </Card>
-                 <Card>
+                 <Card className="lg:col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Kandidat Baru (Minggu Ini)</CardTitle>
                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.newThisWeekCount}</div>
+                         <ScrollArea className="h-24 mt-2">
+                            <Table>
+                                <TableBody>
+                                    {data.newThisWeek.slice(0, 5).map(candidate => (
+                                        <TableRow key={candidate.id} className="text-xs">
+                                            <TableCell className="font-medium p-1">{candidate.name}</TableCell>
+                                            <TableCell className="p-1">{candidate.positionApplied}</TableCell>
+                                            <TableCell className="p-1 text-right">{candidate.siteLocation}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
                     </CardContent>
                 </Card>
                 <Card>
