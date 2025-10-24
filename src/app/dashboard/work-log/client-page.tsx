@@ -61,6 +61,15 @@ type LogEntry = {
     description: string;
 };
 
+type GroupedLog = {
+    key: string;
+    userId: string;
+    userName: string;
+    date: string;
+    logs: WorkLog[];
+    count: number;
+};
+
 export default function WorkLogClientPage({
   initialLogs,
   currentUser,
@@ -74,7 +83,7 @@ export default function WorkLogClientPage({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<WorkLog | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
-  const [selectedLog, setSelectedLog] = useState<WorkLog | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<GroupedLog | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
@@ -88,8 +97,8 @@ export default function WorkLogClientPage({
   const [newLogTime, setNewLogTime] = useState<string>(format(new Date(), 'HH:mm'));
   const [logEntries, setLogEntries] = useState<LogEntry[]>([{ id: Date.now(), title: '', description: '' }]);
 
-  const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
+  const groupedLogs = useMemo(() => {
+    const filtered = logs.filter(log => {
       const logDate = new Date(log.date as string);
       const selectedDate = date ? new Date(date) : null;
       const matchesDate = !selectedDate || (
@@ -100,6 +109,32 @@ export default function WorkLogClientPage({
       const matchesUser = userFilter === 'all' || log.userId === userFilter;
       return matchesDate && matchesUser;
     });
+
+    const groups: Record<string, GroupedLog> = {};
+
+    filtered.forEach(log => {
+        const dateKey = format(new Date(log.date as string), 'yyyy-MM-dd');
+        const groupKey = `${log.userId}-${dateKey}`;
+        if (!groups[groupKey]) {
+            groups[groupKey] = {
+                key: groupKey,
+                userId: log.userId,
+                userName: log.userName,
+                date: dateKey,
+                logs: [],
+                count: 0,
+            };
+        }
+        groups[groupKey].logs.push(log);
+        groups[groupKey].count++;
+    });
+
+    // Sort logs within each group by time
+    Object.values(groups).forEach(group => {
+      group.logs.sort((a, b) => new Date(a.date as string).getTime() - new Date(b.date as string).getTime());
+    });
+    
+    return Object.values(groups).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [logs, userFilter, date]);
 
   const handleOpenDialog = (log: WorkLog | null = null) => {
@@ -118,8 +153,8 @@ export default function WorkLogClientPage({
     setIsDialogOpen(true);
   };
   
-  const handleViewDetails = (log: WorkLog) => {
-    setSelectedLog(log);
+  const handleViewDetails = (group: GroupedLog) => {
+    setSelectedGroup(group);
     setIsDetailDialogOpen(true);
   };
 
@@ -255,47 +290,25 @@ export default function WorkLogClientPage({
               <TableRow>
                 <TableHead>Tanggal</TableHead>
                 {canFilterUser && <TableHead>Pengguna</TableHead>}
-                <TableHead>Judul Pekerjaan</TableHead>
-                <TableHead>Deskripsi</TableHead>
+                <TableHead>Jumlah Catatan</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredLogs.length > 0 ? (
-                filteredLogs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell>{format(new Date(log.date as string), 'PPP, HH:mm')}</TableCell>
-                    {canFilterUser && <TableCell>{log.userName}</TableCell>}
-                    <TableCell className="font-medium">{log.title}</TableCell>
-                    <TableCell className="max-w-md truncate">{log.description}</TableCell>
+              {groupedLogs.length > 0 ? (
+                groupedLogs.map((group) => (
+                  <TableRow key={group.key}>
+                    <TableCell>{format(new Date(group.date), 'PPP')}</TableCell>
+                    {canFilterUser && <TableCell>{group.userName}</TableCell>}
+                    <TableCell>{group.count} catatan</TableCell>
                     <TableCell className="text-right">
-                       <Button variant="ghost" size="icon" onClick={() => handleViewDetails(log)}><Eye className="h-4 w-4" /></Button>
-                       {log.userId === currentUser.id && (
-                        <>
-                           <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(log)}><Pencil className="h-4 w-4" /></Button>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Hapus Catatan?</AlertDialogTitle>
-                                        <AlertDialogDescription>Aksi ini tidak dapat dibatalkan.</AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Batal</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleDelete(log.id)}>Hapus</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </>
-                       )}
+                       <Button variant="ghost" size="icon" onClick={() => handleViewDetails(group)}><Eye className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={canFilterUser ? 5 : 4} className="h-24 text-center">
+                  <TableCell colSpan={canFilterUser ? 4 : 3} className="h-24 text-center">
                     Tidak ada catatan untuk tanggal yang dipilih.
                   </TableCell>
                 </TableRow>
@@ -383,19 +396,42 @@ export default function WorkLogClientPage({
           <DialogHeader>
             <DialogTitle>Detail Catatan Kerja</DialogTitle>
             <DialogDescription>
-              Oleh {selectedLog?.userName} pada {selectedLog && format(new Date(selectedLog.date as string), 'PPP, HH:mm')}
+              Oleh {selectedGroup?.userName} pada {selectedGroup && format(new Date(selectedGroup.date as string), 'PPP')}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
-            <div className="space-y-1">
-              <h4 className="font-semibold">Judul Pekerjaan</h4>
-              <p className="text-muted-foreground">{selectedLog?.title}</p>
+          <ScrollArea className="max-h-[60vh] p-1">
+            <div className="space-y-4 py-4 pr-4">
+              {selectedGroup?.logs.map(log => (
+                <div key={log.id} className="space-y-2 border-b pb-4 last:border-b-0 last:pb-0">
+                  <div className="flex justify-between items-baseline">
+                    <h4 className="font-semibold">{log.title}</h4>
+                    <p className="text-xs text-muted-foreground">{format(new Date(log.date as string), 'HH:mm')}</p>
+                  </div>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{log.description}</p>
+                   {log.userId === currentUser.id && (
+                     <div className="flex gap-2 justify-end pt-2">
+                         <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(log)}><Pencil className="h-3 w-3 mr-1" /> Edit</Button>
+                         <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3 w-3 mr-1" /> Hapus</Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Hapus Catatan?</AlertDialogTitle>
+                                    <AlertDialogDescription>Aksi ini tidak dapat dibatalkan.</AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => {handleDelete(log.id); setIsDetailDialogOpen(false);}}>Hapus</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+                   )}
+                </div>
+              ))}
             </div>
-            <div className="space-y-1">
-              <h4 className="font-semibold">Deskripsi Detail</h4>
-              <p className="text-muted-foreground whitespace-pre-wrap">{selectedLog?.description}</p>
-            </div>
-          </div>
+          </ScrollArea>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDetailDialogOpen(false)}>Tutup</Button>
           </DialogFooter>
@@ -405,3 +441,4 @@ export default function WorkLogClientPage({
     </>
   );
 }
+
