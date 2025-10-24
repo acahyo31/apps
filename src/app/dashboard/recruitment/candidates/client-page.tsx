@@ -144,7 +144,7 @@ export default function CandidatesClientPage({
     startTransition(async () => {
         try {
             if (editingCandidate?.nik) {
-                await updateCandidate(editingCandidate.nik, data);
+                await updateCandidate(editingCandidate.nik, data, user.id, user.name, user.role);
                 toast({ title: 'Sukses!', description: 'Data kandidat berhasil diperbarui.' });
             } else {
                 await createCandidate({
@@ -163,6 +163,7 @@ export default function CandidatesClientPage({
   }
   
   const handleDelete = (id: string) => {
+      if(!user) return;
       startTransition(async () => {
           try {
               await deleteCandidate(id);

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
@@ -180,7 +181,7 @@ export default function VehiclesClientPage({
                                   <div className="flex justify-between items-start">
                                       <div>
                                           <p className="font-semibold">{report.driverName}</p>
-                                          {isClient ? <p className="text-xs text-muted-foreground">{report.unitId} - {format(new Date(report.timestamp as any), 'dd MMM yyyy, HH:mm')}</p> : <p className="text-xs text-muted-foreground">Loading...</p>}
+                                          <p className="text-xs text-muted-foreground">{report.unitId} - {isClient ? format(new Date(report.timestamp as any), 'dd MMM yyyy, HH:mm') : <>&nbsp;</>}</p>
                                       </div>
                                       <a href={report.photoUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">Lihat Foto</a>
                                   </div>
@@ -206,7 +207,7 @@ export default function VehiclesClientPage({
                           initialConditionReports.slice(0, 5).map(report => (
                                <div key={report.id} className="p-3 border rounded-md text-sm">
                                   <p className="font-semibold">{report.driverName}</p>
-                                  {isClient ? <p className="text-xs text-muted-foreground">{report.unitId} - {format(new Date(report.timestamp as any), 'dd MMM yyyy, HH:mm')}</p> : <p className="text-xs text-muted-foreground">Loading...</p>}
+                                  <p className="text-xs text-muted-foreground">{report.unitId} - {isClient ? format(new Date(report.timestamp as any), 'dd MMM yyyy, HH:mm') : <>&nbsp;</>}</p>
                                   <p className="mt-2 text-xs italic">"{report.notes}"</p>
                               </div>
                           ))
@@ -239,7 +240,7 @@ export default function VehiclesClientPage({
                     {initialP2hReports.length > 0 ? (
                         initialP2hReports.map(report => (
                             <TableRow key={report.id}>
-                                {isClient ? <TableCell>{format(new Date(report.timestamp as any), 'PPP, HH:mm')}</TableCell> : <TableCell>Loading...</TableCell>}
+                                <TableCell>{isClient ? format(new Date(report.timestamp as any), 'PPP, HH:mm') : <>&nbsp;</>}</TableCell>
                                 <TableCell>{report.driverName}</TableCell>
                                 <TableCell>{report.unitId}</TableCell>
                                 <TableCell className="max-w-xs truncate">{report.notes || '-'}</TableCell>
@@ -282,7 +283,7 @@ export default function VehiclesClientPage({
                     {initialConditionReports.length > 0 ? (
                         initialConditionReports.map(report => (
                             <TableRow key={report.id}>
-                                {isClient ? <TableCell>{format(new Date(report.timestamp as any), 'PPP, HH:mm')}</TableCell> : <TableCell>Loading...</TableCell>}
+                                <TableCell>{isClient ? format(new Date(report.timestamp as any), 'PPP, HH:mm') : <>&nbsp;</>}</TableCell>
                                 <TableCell>{report.driverName}</TableCell>
                                 <TableCell>{report.unitId}</TableCell>
                                 <TableCell>{report.notes}</TableCell>

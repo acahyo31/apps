@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
@@ -170,7 +171,7 @@ export default function KoperasiClientPage({ employee, initialItems, initialOrde
               </Card>
             ))}
              {initialItems.length === 0 && (
-                <div className="md:col-span-2 xl:col-span-3 text-center text-muted-foreground py-10">
+                <div className="md:col-span-2 xl:grid-cols-3 text-center text-muted-foreground py-10">
                     <Package className="mx-auto h-12 w-12" />
                     <p className="mt-2">Belum ada barang yang tersedia di koperasi.</p>
                 </div>
@@ -220,7 +221,7 @@ export default function KoperasiClientPage({ employee, initialItems, initialOrde
                     <TableBody>
                         {initialOrders.map(order => (
                             <TableRow key={order.id}>
-                                <TableCell>{format(new Date(order.orderDate as string), 'dd/MM/yy')}</TableCell>
+                                <TableCell>{isClient ? format(new Date(order.orderDate as string), 'dd/MM/yy') : ''}</TableCell>
                                 <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
                                 <TableCell><Badge variant={getStatusVariant(order.status)}>{order.status}</Badge></TableCell>
                                  <TableCell className="text-right">
