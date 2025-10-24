@@ -50,15 +50,17 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { WorkLog, User } from '@/lib/types';
+import type { WorkLog, User, WorkLogCategory } from '@/lib/types';
 import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type LogEntry = {
     id: number;
+    time: string;
     title: string;
     description: string;
+    category: WorkLogCategory;
 };
 
 type GroupedLog = {
@@ -69,6 +71,19 @@ type GroupedLog = {
     logs: WorkLog[];
     count: number;
 };
+
+const getPriorityVariant = (category?: WorkLogCategory) => {
+    switch (category) {
+        case 'High Priority':
+            return 'bg-yellow-400/20 text-yellow-700';
+        case 'Urgent Priority':
+            return 'bg-red-400/20 text-red-700';
+        case 'Low Priority':
+        default:
+            return 'bg-green-400/20 text-green-700';
+    }
+};
+
 
 export default function WorkLogClientPage({
   initialLogs,
@@ -93,9 +108,7 @@ export default function WorkLogClientPage({
   const [date, setDate] = useState<Date | undefined>(new Date());
   
   // State for new log form
-  const [newLogDate, setNewLogDate] = useState<Date | undefined>(new Date());
-  const [newLogTime, setNewLogTime] = useState<string>(format(new Date(), 'HH:mm'));
-  const [logEntries, setLogEntries] = useState<LogEntry[]>([{ id: Date.now(), title: '', description: '' }]);
+  const [logEntries, setLogEntries] = useState<LogEntry[]>([]);
 
   const groupedLogs = useMemo(() => {
     const filtered = logs.filter(log => {
@@ -140,15 +153,22 @@ export default function WorkLogClientPage({
   const handleOpenDialog = (log: WorkLog | null = null) => {
     setEditingLog(log);
     if (log) {
-        setLogEntries([{ id: log.id as any, title: log.title, description: log.description }]);
         const logDate = new Date(log.date as string);
-        setNewLogDate(logDate);
-        setNewLogTime(format(logDate, 'HH:mm'));
+        setLogEntries([{ 
+            id: log.id as any, 
+            title: log.title, 
+            description: log.description,
+            time: format(logDate, 'HH:mm'),
+            category: log.category || 'Low Priority'
+        }]);
     } else {
-        setLogEntries([{ id: Date.now(), title: '', description: '' }]);
-        const now = new Date();
-        setNewLogDate(now);
-        setNewLogTime(format(now, 'HH:mm'));
+        setLogEntries([{ 
+            id: Date.now(), 
+            title: '', 
+            description: '',
+            time: format(new Date(), 'HH:mm'),
+            category: 'Low Priority'
+        }]);
     }
     setIsDialogOpen(true);
   };
@@ -158,12 +178,18 @@ export default function WorkLogClientPage({
     setIsDetailDialogOpen(true);
   };
 
-  const handleEntryChange = (id: number, field: 'title' | 'description', value: string) => {
+  const handleEntryChange = (id: number, field: 'title' | 'description' | 'time' | 'category', value: string) => {
     setLogEntries(prev => prev.map(entry => entry.id === id ? { ...entry, [field]: value } : entry));
   };
   
   const addLogEntry = () => {
-    setLogEntries(prev => [...prev, { id: Date.now(), title: '', description: '' }]);
+    setLogEntries(prev => [...prev, { 
+        id: Date.now(), 
+        title: '', 
+        description: '',
+        time: format(new Date(), 'HH:mm'),
+        category: 'Low Priority'
+    }]);
   };
 
   const removeLogEntry = (id: number) => {
@@ -174,21 +200,26 @@ export default function WorkLogClientPage({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const [hours, minutes] = newLogTime.split(':').map(Number);
-    const combinedDate = new Date(newLogDate || new Date());
-    if (!isNaN(hours) && !isNaN(minutes)) {
-        combinedDate.setHours(hours, minutes);
-    }
-
     if (editingLog) { // Handle single log edit
-      const { title, description } = logEntries[0];
-      if (!title || !description || !newLogDate) {
+      const entry = logEntries[0];
+      const [hours, minutes] = entry.time.split(':').map(Number);
+      const combinedDate = new Date(editingLog.date);
+      if (!isNaN(hours) && !isNaN(minutes)) {
+          combinedDate.setHours(hours, minutes);
+      }
+      
+      if (!entry.title || !entry.description) {
         toast({ variant: 'destructive', title: 'Error', description: 'Semua kolom wajib diisi.' });
         return;
       }
       startTransition(async () => {
         try {
-            await updateWorkLog(editingLog.id, { title, description, date: combinedDate });
+            await updateWorkLog(editingLog.id, { 
+                title: entry.title, 
+                description: entry.description, 
+                date: combinedDate,
+                category: entry.category,
+            });
             toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
             setIsDialogOpen(false);
             router.refresh();
@@ -198,7 +229,7 @@ export default function WorkLogClientPage({
       });
     } else { // Handle multiple new logs creation
         const validEntries = logEntries.filter(entry => entry.title.trim() && entry.description.trim());
-        if (validEntries.length === 0 || !newLogDate) {
+        if (validEntries.length === 0) {
             toast({ variant: 'destructive', title: 'Error', description: 'Isi setidaknya satu catatan dengan lengkap.' });
             return;
         }
@@ -206,13 +237,19 @@ export default function WorkLogClientPage({
         startTransition(async () => {
             try {
                 for (const entry of validEntries) {
+                    const today = new Date();
+                    const [hours, minutes] = entry.time.split(':').map(Number);
+                    if (!isNaN(hours) && !isNaN(minutes)) {
+                        today.setHours(hours, minutes, 0, 0);
+                    }
                     await createWorkLog({
                         userId: currentUser.id,
                         userName: currentUser.name,
                         userRole: currentUser.role,
-                        date: combinedDate,
+                        date: today,
                         title: entry.title,
                         description: entry.description,
+                        category: entry.category,
                     });
                 }
                 toast({ title: 'Sukses!', description: `${validEntries.length} catatan baru berhasil disimpan.` });
@@ -319,36 +356,14 @@ export default function WorkLogClientPage({
       </CardContent>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl h-[90vh] flex flex-col">
+        <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingLog ? 'Edit Catatan Kerja' : 'Tambah Catatan Kerja Baru'}</DialogTitle>
+            <DialogDescription>Tanggal: {format(new Date(), 'PPP')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
             <ScrollArea className="flex-1 pr-6">
                 <div className="space-y-4">
-                    <div className="space-y-2 sticky top-0 bg-background pt-2 pb-4 grid grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="date">Tanggal</Label>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !newLogDate && 'text-muted-foreground')} >
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {newLogDate ? format(newLogDate, 'PPP') : <span>Pilih tanggal</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={newLogDate} onSelect={setNewLogDate} initialFocus /></PopoverContent>
-                            </Popover>
-                        </div>
-                         <div>
-                            <Label htmlFor="time">Waktu</Label>
-                            <Input
-                                id="time"
-                                type="time"
-                                value={newLogTime}
-                                onChange={(e) => setNewLogTime(e.target.value)}
-                            />
-                        </div>
-                    </div>
                     {logEntries.map((entry, index) => (
                         <div key={entry.id} className="space-y-3 p-4 border rounded-lg relative">
                              {!editingLog && (
@@ -363,12 +378,29 @@ export default function WorkLogClientPage({
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                              )}
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor={`time-${entry.id}`}>Waktu</Label>
+                                    <Input id={`time-${entry.id}`} type="time" value={entry.time} onChange={(e) => handleEntryChange(entry.id, 'time', e.target.value)} required />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor={`category-${entry.id}`}>Kategori Pekerjaan</Label>
+                                  <Select value={entry.category} onValueChange={(value) => handleEntryChange(entry.id, 'category', value)}>
+                                      <SelectTrigger id={`category-${entry.id}`}><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                          <SelectItem value="Low Priority">Low Priority</SelectItem>
+                                          <SelectItem value="High Priority">High Priority</SelectItem>
+                                          <SelectItem value="Urgent Priority">Urgent Priority</SelectItem>
+                                      </SelectContent>
+                                  </Select>
+                                </div>
+                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor={`title-${entry.id}`}>Judul Pekerjaan</Label>
+                                <Label htmlFor={`title-${entry.id}`}>Nama Pekerjaan</Label>
                                 <Input id={`title-${entry.id}`} value={entry.title} onChange={(e) => handleEntryChange(entry.id, 'title', e.target.value)} placeholder="e.g., Follow up kandidat" required />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor={`description-${entry.id}`}>Deskripsi Detail</Label>
+                                <Label htmlFor={`description-${entry.id}`}>Deskripsi/Detail Pekerjaan</Label>
                                 <Textarea id={`description-${entry.id}`} value={entry.description} onChange={(e) => handleEntryChange(entry.id, 'description', e.target.value)} placeholder="Jelaskan aktivitas yang dilakukan..." required />
                             </div>
                         </div>
@@ -402,7 +434,7 @@ export default function WorkLogClientPage({
           <ScrollArea className="max-h-[60vh] p-1">
             <div className="space-y-4 py-4 pr-4">
               {selectedGroup?.logs.map(log => (
-                <div key={log.id} className="space-y-2 border-b pb-4 last:border-b-0 last:pb-0">
+                <div key={log.id} className={cn("space-y-2 border-l-4 pl-4 py-2", getPriorityVariant(log.category))}>
                   <div className="flex justify-between items-baseline">
                     <h4 className="font-semibold">{log.title}</h4>
                     <p className="text-xs text-muted-foreground">{format(new Date(log.date as string), 'HH:mm')}</p>
@@ -441,4 +473,3 @@ export default function WorkLogClientPage({
     </>
   );
 }
-

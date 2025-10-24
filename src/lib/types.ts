@@ -463,6 +463,8 @@ export type ActivityLog = {
     description: string;
 };
 
+export type WorkLogCategory = 'Low Priority' | 'High Priority' | 'Urgent Priority';
+
 export type WorkLog = {
   id: string;
   userId: string;
@@ -471,4 +473,5 @@ export type WorkLog = {
   date: Date | string;
   title: string;
   description: string;
+  category?: WorkLogCategory;
 };
