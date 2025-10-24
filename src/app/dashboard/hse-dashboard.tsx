@@ -5,22 +5,24 @@ import { getEmployees } from '@/actions/employees';
 import { getLeaveRequests } from '@/actions/leave';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { User, Employee, ViolationRecord } from '@/lib/types';
-import { Users, CalendarOff, UserCheck, AlertTriangle, ListChecks, UserRound, AlertOctagon } from 'lucide-react';
+import type { User, Employee, ViolationRecord, HseRecord } from '@/lib/types';
+import { Users, CalendarOff, UserCheck, AlertTriangle, ListChecks, UserRound, AlertOctagon, FileWarning } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { differenceInDays, getMonth, getYear, format } from 'date-fns';
 import { getViolationRecords } from '@/actions/violations';
+import { getHseRecords } from '@/actions/hse';
 import { Badge } from '@/components/ui/badge';
 import ViolationChart from './violation-chart';
 import QuickEmployeeSearch from './quick-employee-search';
 
 async function getDashboardData() {
     
-    const [employees, leaveRequests, violationRecords] = await Promise.all([
+    const [employees, leaveRequests, violationRecords, hseRecords] = await Promise.all([
         getEmployees(),
         getLeaveRequests(),
         getViolationRecords(),
+        getHseRecords(),
     ]);
 
     const today = new Date();
@@ -71,6 +73,20 @@ async function getDashboardData() {
     
     const totalViolations = violationRecords.length;
 
+    const incidentRecords = hseRecords.filter(r => r.category === 'incident');
+    const incidentsSummary = incidentRecords.reduce((acc, record) => {
+        const key = `${record.siteLocation}-${record.positionName}`;
+        if (!acc[key]) {
+            acc[key] = {
+                project: record.siteLocation,
+                position: record.positionName,
+                count: 0
+            };
+        }
+        acc[key].count++;
+        return acc;
+    }, {} as Record<string, { project: string; position: string | undefined; count: number }>);
+
 
     return {
         employees,
@@ -80,6 +96,8 @@ async function getDashboardData() {
         violationsSummary: Object.values(violationsSummary).sort((a, b) => a.project.localeCompare(b.project) || a.position.localeCompare(b.position)),
         violationHistory: sortedViolationHistory,
         totalViolations,
+        totalIncidents: incidentRecords.length,
+        incidentsSummary: Object.values(incidentsSummary).sort((a,b) => (a.project || '').localeCompare(b.project || '') || (a.position || '').localeCompare(b.position || ''))
     };
 }
 
@@ -98,7 +116,7 @@ export default async function HseDashboard({ user }: { user: User }) {
 
     return (
         <div className="space-y-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Pelanggaran</CardTitle>
@@ -107,6 +125,16 @@ export default async function HseDashboard({ user }: { user: User }) {
                     <CardContent>
                         <div className="text-2xl font-bold">{data.totalViolations}</div>
                          <p className="text-xs text-muted-foreground">Jumlah semua jenis pelanggaran</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Insiden</CardTitle>
+                        <FileWarning className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{data.totalIncidents}</div>
+                         <p className="text-xs text-muted-foreground">Jumlah semua laporan insiden</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -135,7 +163,46 @@ export default async function HseDashboard({ user }: { user: User }) {
                 <div className="lg:col-span-1">
                     <QuickEmployeeSearch employees={data.employees} violations={data.violationRecords} />
                 </div>
-                <Card className="lg:col-span-2">
+                 <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><AlertOctagon /> Rekap Laporan Insiden</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ScrollArea className="h-72">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Proyek</TableHead>
+                                    <TableHead>Jabatan</TableHead>
+                                    <TableHead className="text-right">Jumlah</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {data.incidentsSummary.length > 0 ? (
+                                    data.incidentsSummary.map((item, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell className="font-medium">{item.project}</TableCell>
+                                            <TableCell>{item.position}</TableCell>
+                                            <TableCell className="text-right font-bold">{item.count}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="h-24 text-center">
+                                            Tidak ada data insiden.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        </ScrollArea>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <ViolationChart data={data.violationHistory} />
+                <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><AlertOctagon /> Rekap Pelanggaran</CardTitle>
                     </CardHeader>
@@ -175,8 +242,6 @@ export default async function HseDashboard({ user }: { user: User }) {
                     </CardContent>
                 </Card>
             </div>
-
-            <ViolationChart data={data.violationHistory} />
 
         </div>
     );
