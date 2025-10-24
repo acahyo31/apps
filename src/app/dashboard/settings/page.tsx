@@ -92,7 +92,7 @@ const allMenus = [
   { id: 'payment-requests', label: "Pengajuan Pembayaran" },
   { id: 'fuel-requests', label: "Pengajuan BBM" },
   { id: 'koperasi-limit', label: "Limit Koperasi" },
-  { id: 'reports', label: "Laporan" },
+  { id: 'reports', label: "Penilaian Kinerja" },
   { id: 'koperasi-items', label: "Barang Koperasi" },
   { id: 'koperasi-orders', label: "Pesanan Koperasi" },
   { id: 'vehicles', label: 'Kendaraan' },
@@ -108,6 +108,7 @@ const allMenus = [
   { id: 'driver-access', label: 'Hak Akses Driver' },
   { id: 'pj-access', label: "Hak Akses PJ" },
   { id: 'settings', label: 'Pengaturan' },
+  { id: 'activity-log', label: 'Log Aktivitas' },
 ];
 
 
