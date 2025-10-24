@@ -436,15 +436,15 @@ export default function WorkLogClientPage({
       </Dialog>
       
       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-3xl flex flex-col h-full max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>Detail Catatan Kerja: {selectedGroup?.userName}</DialogTitle>
             <DialogDescription>
               {selectedGroup && format(new Date(selectedGroup.date as string), 'PPPP')}
             </DialogDescription>
           </DialogHeader>
-          <ScrollArea className="max-h-[60vh] p-1">
-            <div className="space-y-4 py-4 pr-4">
+          <div className="flex-1 overflow-y-auto pr-6 -mr-6">
+            <div className="space-y-4 py-4">
               {selectedGroup?.logs.map(log => (
                 <Card key={log.id} className={cn("overflow-hidden", getPriorityVariant(log.category))}>
                   <CardContent className="p-4">
@@ -463,7 +463,7 @@ export default function WorkLogClientPage({
                       </div>
                       {log.userId === currentUser.id && (
                         <div className="flex flex-col gap-1">
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenDialog(log)}>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setIsDetailDialogOpen(false); handleOpenDialog(log); }}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <AlertDialog>
@@ -490,7 +490,7 @@ export default function WorkLogClientPage({
                 </Card>
               ))}
             </div>
-          </ScrollArea>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDetailDialogOpen(false)}>Tutup</Button>
           </DialogFooter>
