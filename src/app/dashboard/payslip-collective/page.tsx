@@ -7,7 +7,7 @@ import { getPositions } from '@/actions/positions';
 import type { EmployeeWithPosition, Position, Site } from '@/lib/types';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
-import { getSites } from '@/actions/sites';
+import { getSites, getSitesByIds } from '@/actions/sites';
 
 
 export default async function PayslipCollectivePage() {
@@ -16,13 +16,13 @@ export default async function PayslipCollectivePage() {
     redirect('/');
   }
 
-  const userSiteIds = (user.role === 'HR' || user.role === 'Administrator') ? undefined : user.siteIds;
+  const userSiteIds = (user.role === 'Admin Proyek' && user.siteIds && user.siteIds.length > 0) ? user.siteIds : undefined;
 
-  const [employees, settings, positions, sites] = await Promise.all([
+  const [employees, settings, positions, allSites] = await Promise.all([
     getEmployees({ siteIds: userSiteIds }),
     getSettings(),
     getPositions(),
-    getSites(),
+    userSiteIds ? getSitesByIds(userSiteIds) : getSites(),
   ]);
 
   const employeesWithDetails: EmployeeWithPosition[] = employees.map(emp => {
@@ -36,7 +36,7 @@ export default async function PayslipCollectivePage() {
     <PayslipCollectiveClientPage
       initialEmployees={employeesWithDetails}
       settings={settings}
-      sites={sites}
+      sites={allSites}
       positions={positions}
     />
   );

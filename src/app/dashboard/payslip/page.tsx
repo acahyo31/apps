@@ -6,7 +6,7 @@ import { getSettings } from '@/actions/settings';
 import { getPositions } from '@/actions/positions';
 import { getAttendanceByPeriod } from '@/actions/attendance';
 import type { EmployeeWithPosition, AttendanceRecord, Position, Site } from '@/lib/types';
-import { getSites } from '@/actions/sites';
+import { getSites, getSitesByIds } from '@/actions/sites';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 
@@ -17,13 +17,13 @@ export default async function PayslipPage() {
     redirect('/');
   }
 
-  const userSiteIds = (user.role === 'HR' || user.role === 'Administrator') ? undefined : user.siteIds;
+  const userSiteIds = (user.role === 'Admin Proyek' && user.siteIds && user.siteIds.length > 0) ? user.siteIds : undefined;
 
-  const [employees, settings, positions, sites] = await Promise.all([
+  const [employees, settings, positions, allSites] = await Promise.all([
     getEmployees({ siteIds: userSiteIds }),
     getSettings(),
     getPositions(),
-    getSites(),
+    userSiteIds ? getSitesByIds(userSiteIds) : getSites(),
   ]);
 
   // Filter employees based on position if user is Admin Absensi
@@ -54,7 +54,7 @@ export default async function PayslipPage() {
       initialEmployees={employeesWithDetails}
       settings={settings}
       initialAttendance={attendanceRecords}
-      sites={sites}
+      sites={allSites}
       positions={positions}
     />
   );
