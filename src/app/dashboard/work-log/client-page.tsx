@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useTransition, useMemo } from 'react';
@@ -47,7 +48,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WorkLog, User } from '@/lib/types';
 import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs';
@@ -66,6 +67,8 @@ export default function WorkLogClientPage({
   const [logs, setLogs] = useState(initialLogs);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<WorkLog | null>(null);
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
+  const [selectedLog, setSelectedLog] = useState<WorkLog | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
@@ -91,6 +94,11 @@ export default function WorkLogClientPage({
   const handleOpenDialog = (log: WorkLog | null = null) => {
     setEditingLog(log);
     setIsDialogOpen(true);
+  };
+  
+  const handleViewDetails = (log: WorkLog) => {
+    setSelectedLog(log);
+    setIsDetailDialogOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -145,6 +153,7 @@ export default function WorkLogClientPage({
   const canFilterUser = currentUser.role === 'Administrator' || currentUser.role === 'HR';
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -207,6 +216,7 @@ export default function WorkLogClientPage({
                     <TableCell className="font-medium">{log.title}</TableCell>
                     <TableCell className="max-w-md truncate">{log.description}</TableCell>
                     <TableCell className="text-right">
+                       <Button variant="ghost" size="icon" onClick={() => handleViewDetails(log)}><Eye className="h-4 w-4" /></Button>
                        {log.userId === currentUser.id && (
                         <>
                            <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(log)}><Pencil className="h-4 w-4" /></Button>
@@ -270,6 +280,31 @@ export default function WorkLogClientPage({
           </form>
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Detail Catatan Kerja</DialogTitle>
+            <DialogDescription>
+              Oleh {selectedLog?.userName} pada {selectedLog && format(new Date(selectedLog.date as string), 'PPP')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
+            <div className="space-y-1">
+              <h4 className="font-semibold">Judul Pekerjaan</h4>
+              <p className="text-muted-foreground">{selectedLog?.title}</p>
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-semibold">Deskripsi Detail</h4>
+              <p className="text-muted-foreground whitespace-pre-wrap">{selectedLog?.description}</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailDialogOpen(false)}>Tutup</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
+    </>
   );
 }
