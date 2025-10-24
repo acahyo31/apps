@@ -74,8 +74,13 @@ export async function createHseRecord(record: Omit<HseRecord, 'id'>): Promise<st
         ...record,
         date: new Date(record.date),
         hasFine: record.hasFine === true || (record as any).hasFine === 'on',
-        fineAmount: record.fineAmount ? Number(record.fineAmount) : undefined,
     };
+    
+    if (recordData.hasFine && record.fineAmount) {
+        recordData.fineAmount = Number(record.fineAmount);
+    } else {
+        delete recordData.fineAmount; // Prevent undefined value
+    }
     
     // Handle file upload
     if (recordData.fileUrl && recordData.fileUrl.startsWith('data:')) {
