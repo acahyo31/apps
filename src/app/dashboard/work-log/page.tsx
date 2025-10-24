@@ -1,10 +1,12 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getWorkLogs } from '@/actions/work-logs';
 import WorkLogClientPage from './client-page';
 import { WorkLog } from '@/lib/types';
 import { getUsers } from '@/actions/users';
+import { UserProvider } from '@/contexts/user-context';
 
 export default async function WorkLogPage() {
   const user = await getAdminSession();
@@ -34,10 +36,11 @@ export default async function WorkLogPage() {
   }));
 
   return (
-    <WorkLogClientPage
-      initialLogs={serializedLogs}
-      currentUser={user}
-      usersForFilter={usersForFilter}
-    />
+    <UserProvider user={user}>
+      <WorkLogClientPage
+        initialLogs={serializedLogs}
+        usersForFilter={usersForFilter}
+      />
+    </UserProvider>
   );
 }

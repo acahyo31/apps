@@ -28,8 +28,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog"
 import {
   AlertDialog,
@@ -54,6 +52,8 @@ import type { WorkLog, User, WorkLogCategory } from '@/lib/types';
 import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useUser } from '@/contexts/user-context';
+
 
 type LogEntry = {
     id: number;
@@ -99,11 +99,9 @@ const getPriorityDot = (category?: WorkLogCategory) => {
 
 export default function WorkLogClientPage({
   initialLogs,
-  currentUser,
   usersForFilter,
 }: {
   initialLogs: WorkLog[];
-  currentUser: User;
   usersForFilter: { id: string, name: string }[];
 }) {
   const [logs, setLogs] = useState(initialLogs);
@@ -114,6 +112,8 @@ export default function WorkLogClientPage({
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
+  const currentUser = useUser();
+
 
   // State for filtering
   const [userFilter, setUserFilter] = useState('all');
@@ -211,6 +211,7 @@ export default function WorkLogClientPage({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!currentUser) return;
 
     if (editingLog) { // Handle single log edit
       const entry = logEntries[0];
@@ -275,6 +276,7 @@ export default function WorkLogClientPage({
   };
   
   const handleDelete = (id: string) => {
+    if (!currentUser) return;
     startTransition(async () => {
       try {
         await deleteWorkLog(id, { id: currentUser.id, name: currentUser.name, role: currentUser.role });
@@ -285,6 +287,10 @@ export default function WorkLogClientPage({
       }
     });
   };
+
+  if (!currentUser) {
+    return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
+  }
 
   const canAddLog = currentUser.role === 'Admin Proyek' || currentUser.role === 'Rekrutmen';
   const canFilterUser = currentUser.role === 'Administrator' || currentUser.role === 'HR';
@@ -425,7 +431,7 @@ export default function WorkLogClientPage({
                 </div>
             </ScrollArea>
             <DialogFooter className="pt-4 mt-auto">
-              <DialogClose asChild><Button type="button" variant="outline">Batal</Button></DialogClose>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Simpan
