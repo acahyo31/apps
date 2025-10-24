@@ -97,8 +97,8 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'koperasi-limit', href: "/dashboard/finance/koperasi-limit", icon: Wallet, label: "Limit Koperasi" },
   { id: 'finance', href: "/dashboard/finance", icon: Landmark, label: "Laporan Transaksi" },
   
-  // Laporan
-  { id: 'reports', href: "/dashboard/reports", icon: Book, label: "Laporan" },
+  // Penilaian Kinerja
+  { id: 'reports', href: "/dashboard/reports", icon: ClipboardCheck, label: "Penilaian Kinerja" },
 
   // Koperasi
   { id: 'koperasi-items', href: "/dashboard/koperasi/items", icon: Store, label: "Barang Koperasi" },

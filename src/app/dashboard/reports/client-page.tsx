@@ -1,159 +1,183 @@
 
-
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Download, Loader2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { useToast } from '@/hooks/use-toast';
-import type { Employee, PayrollRecord, PaymentRequest, PurchaseRequest } from '@/lib/types';
-import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
+import { Slider } from '@/components/ui/slider';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import type { Employee, Site } from '@/lib/types';
+import { Progress } from '@/components/ui/progress';
 
-const formatCurrency = (amount: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(amount);
+const kpiMetrics = [
+  { id: 'kualitasKerja', label: 'Kualitas Kerja' },
+  { id: 'kuantitasKerja', label: 'Kuantitas Kerja' },
+  { id: 'ketepatanWaktu', label: 'Ketepatan Waktu' },
+  { id: 'kehadiran', label: 'Kehadiran & Disiplin' },
+  { id: 'inisiatif', label: 'Inisiatif & Kreativitas' },
+  { id: 'kerjasama', label: 'Kerjasama Tim' },
+];
 
-export default function ReportsClientPage({
+const getPerformanceSummary = (score: number) => {
+  if (score >= 90) return { level: 'Sangat Baik', description: 'Kinerja melampaui ekspektasi di semua area utama.' };
+  if (score >= 75) return { level: 'Baik', description: 'Kinerja memenuhi dan terkadang melampaui ekspektasi.' };
+  if (score >= 60) return { level: 'Cukup', description: 'Kinerja memenuhi ekspektasi minimum. Ada ruang untuk perbaikan.' };
+  if (score >= 40) return { level: 'Kurang', description: 'Kinerja di bawah ekspektasi. Perlu perhatian dan perbaikan segera.' };
+  return { level: 'Sangat Kurang', description: 'Kinerja jauh di bawah ekspektasi. Diperlukan intervensi dan rencana pengembangan.' };
+};
+
+export default function PerformanceReviewClientPage({
   employees,
-  payrollHistory,
-  paymentRequests,
-  purchaseRequests,
+  sites
 }: {
   employees: Employee[];
-  payrollHistory: PayrollRecord[];
-  paymentRequests: PaymentRequest[];
-  purchaseRequests: PurchaseRequest[];
+  sites: Site[];
 }) {
-  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
-  const [isDownloading, startDownload] = useTransition();
-  const { toast } = useToast();
+  const [siteFilter, setSiteFilter] = useState('all');
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
+  const [scores, setScores] = useState<Record<string, number>>(() =>
+    kpiMetrics.reduce((acc, metric) => ({ ...acc, [metric.id]: 50 }), {})
+  );
+  const [evaluationResult, setEvaluationResult] = useState<{ overallScore: number; summary: { level: string; description: string } } | null>(null);
 
-  const handleDownloadFinancialReport = () => {
-    startDownload(() => {
-      try {
-        const reportPeriod = format(new Date(period + '-02'), 'MMMM yyyy');
-        
-        // Payroll Data
-        const payrollForPeriod = payrollHistory.filter(p => p.period === period);
-        const payrollData = payrollForPeriod.map(p => ({
-          'Karyawan': p.employeeName,
-          'Bank': p.bankName || '-',
-          'No. Rekening': p.accountNumber || '-',
-          'Gaji Bersih': p.netSalary,
-        }));
-        
-        // Payment Requests Data
-        const paymentsForPeriod = paymentRequests.filter(p => p.requestDate.toString().startsWith(period));
-        const paymentData = paymentsForPeriod.map(p => ({
-          'Pemohon': p.requesterName,
-          'Kategori': p.category,
-          'Nama Pembayaran': p.paymentName,
-          'Jumlah': p.amount,
-        }));
+  const filteredEmployees = useMemo(() => {
+    if (siteFilter === 'all') return [];
+    return employees.filter(e => e.siteLocation === sites.find(s => s.id === siteFilter)?.name);
+  }, [employees, siteFilter, sites]);
 
-        // Purchase Requests Data
-        const purchasesForPeriod = purchaseRequests.filter(p => p.requestDate.toString().startsWith(period));
-        const purchaseData = purchasesForPeriod.map(p => ({
-          'Proyek': p.projectName,
-          'Pemohon': p.requesterName,
-          'Status': p.status,
-          'Nominal': p.proposedAmount || 0,
-        }));
-        
-        const wb = XLSX.utils.book_new();
-        const wsPayroll = XLSX.utils.json_to_sheet(payrollData);
-        const wsPayments = XLSX.utils.json_to_sheet(paymentData);
-        const wsPurchases = XLSX.utils.json_to_sheet(purchaseData);
-
-        XLSX.utils.book_append_sheet(wb, wsPayroll, 'Gaji');
-        XLSX.utils.book_append_sheet(wb, wsPayments, 'Pengajuan Pembayaran');
-        XLSX.utils.book_append_sheet(wb, wsPurchases, 'Pengadaan Barang');
-        
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        saveAs(new Blob([wbout], { type: 'application/octet-stream' }), `Laporan_Keuangan_${reportPeriod}.xlsx`);
-
-        toast({ title: 'Sukses!', description: 'Laporan keuangan berhasil diunduh.' });
-      } catch (error) {
-        console.error(error)
-        toast({ variant: 'destructive', title: 'Error', description: 'Gagal membuat laporan keuangan.' });
-      }
-    });
+  const handleScoreChange = (id: string, value: number[]) => {
+    setScores(prev => ({ ...prev, [id]: value[0] }));
   };
 
-  const handleDownloadManpowerReport = () => {
-     startDownload(() => {
-      try {
-        const reportDate = format(new Date(), 'yyyy-MM-dd');
-
-        const manpowerByProject = employees.reduce((acc, emp) => {
-          const project = emp.siteLocation || 'Unassigned';
-          if (!acc[project]) acc[project] = 0;
-          acc[project]++;
-          return acc;
-        }, {} as Record<string, number>);
-
-        const manpowerByPosition = employees.reduce((acc, emp) => {
-          const position = emp.position || 'Unassigned';
-          if (!acc[position]) acc[position] = 0;
-          acc[position]++;
-          return acc;
-        }, {} as Record<string, number>);
-
-        const projectData = Object.entries(manpowerByProject).map(([project, count]) => ({ 'Proyek': project, 'Jumlah Karyawan': count }));
-        const positionData = Object.entries(manpowerByPosition).map(([position, count]) => ({ 'Jabatan': position, 'Jumlah Karyawan': count }));
-
-        const wb = XLSX.utils.book_new();
-        const wsProject = XLSX.utils.json_to_sheet(projectData);
-        const wsPosition = XLSX.utils.json_to_sheet(positionData);
-
-        XLSX.utils.book_append_sheet(wb, wsProject, 'Per Proyek');
-        XLSX.utils.book_append_sheet(wb, wsPosition, 'Per Jabatan');
-        
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        saveAs(new Blob([wbout], { type: 'application/octet-stream' }), `Laporan_Manpower_${reportDate}.xlsx`);
-        
-        toast({ title: 'Sukses!', description: 'Laporan manpower berhasil diunduh.' });
-      } catch (error) {
-        console.error(error);
-        toast({ variant: 'destructive', title: 'Error', description: 'Gagal membuat laporan manpower.' });
-      }
-    });
+  const handleEvaluate = () => {
+    const totalScore = kpiMetrics.reduce((sum, metric) => sum + scores[metric.id], 0);
+    const overallScore = totalScore / kpiMetrics.length;
+    const summary = getPerformanceSummary(overallScore);
+    setEvaluationResult({ overallScore, summary });
   };
+  
+  const handleEmployeeChange = (employeeId: string) => {
+    setSelectedEmployeeId(employeeId);
+    setEvaluationResult(null); // Reset result when employee changes
+    setScores(kpiMetrics.reduce((acc, metric) => ({ ...acc, [metric.id]: 50 }), {})); // Reset scores
+  }
+
+  const chartData = kpiMetrics.map(metric => ({
+    name: metric.label,
+    score: scores[metric.id],
+  }));
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Laporan Keuangan</CardTitle>
-          <CardDescription>Unduh ringkasan semua pengeluaran dalam satu periode dalam format Excel.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="finance-period">Pilih Periode</Label>
-            <Input id="finance-period" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
-          </div>
-          <Button onClick={handleDownloadFinancialReport} className="w-full" disabled={isDownloading}>
-            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            Unduh Laporan Keuangan (Excel)
-          </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Laporan Manpower</CardTitle>
-          <CardDescription>Unduh rekapitulasi data karyawan dalam format Excel.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">Laporan ini akan berisi data karyawan dari semua proyek yang terdaftar saat ini.</p>
-          <Button onClick={handleDownloadManpowerReport} className="w-full" disabled={isDownloading}>
-            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            Unduh Laporan Manpower (Excel)
-          </Button>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-1 space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Penilaian Kinerja Karyawan</CardTitle>
+            <CardDescription>Pilih karyawan dan berikan nilai untuk setiap indikator KPI.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="siteFilter">Filter Proyek</Label>
+              <Select value={siteFilter} onValueChange={setSiteFilter}>
+                <SelectTrigger id="siteFilter"><SelectValue placeholder="Pilih Proyek" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Pilih Proyek...</SelectItem>
+                  {sites.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="employee">Pilih Karyawan</Label>
+              <Select onValueChange={handleEmployeeChange} value={selectedEmployeeId || ''} disabled={siteFilter === 'all'}>
+                <SelectTrigger id="employee"><SelectValue placeholder="Pilih Karyawan" /></SelectTrigger>
+                <SelectContent>
+                  {filteredEmployees.map(emp => <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+        
+        {selectedEmployeeId && (
+          <Card>
+            <CardHeader><CardTitle>Indikator Penilaian</CardTitle></CardHeader>
+            <CardContent className="space-y-6">
+              {kpiMetrics.map(metric => (
+                <div key={metric.id} className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <Label htmlFor={metric.id}>{metric.label}</Label>
+                    <span className="text-sm font-bold w-12 text-center rounded-md bg-primary text-primary-foreground">{scores[metric.id]}</span>
+                  </div>
+                  <Slider
+                    id={metric.id}
+                    defaultValue={[scores[metric.id]]}
+                    max={100}
+                    step={1}
+                    onValueChange={(value) => handleScoreChange(metric.id, value)}
+                  />
+                </div>
+              ))}
+              <Button onClick={handleEvaluate} className="w-full">
+                Lihat Hasil Penilaian
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <div className="lg:col-span-2">
+        {evaluationResult ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Hasil Penilaian Kinerja</CardTitle>
+              <CardDescription>Untuk karyawan: <strong>{employees.find(e => e.id === selectedEmployeeId)?.name}</strong></CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="text-center p-6 rounded-lg bg-muted">
+                <p className="text-sm text-muted-foreground">Skor Akhir</p>
+                <p className="text-6xl font-bold tracking-tighter">{evaluationResult.overallScore.toFixed(1)}</p>
+                <Progress value={evaluationResult.overallScore} className="mt-2" />
+              </div>
+              <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">{evaluationResult.summary.level}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-muted-foreground">{evaluationResult.summary.description}</p>
+                </CardContent>
+              </Card>
+              <div>
+                <h3 className="font-semibold mb-4">Rincian Skor per Indikator</h3>
+                 <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={chartData} layout="vertical" margin={{ left: 30, right: 30 }}>
+                    <XAxis type="number" domain={[0, 100]} hide />
+                    <YAxis type="category" dataKey="name" width={100} tickLine={false} axisLine={false} />
+                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                            return (
+                                <div className="rounded-lg border bg-background p-2 shadow-sm">
+                                    <p className="font-bold">{`${payload[0].payload.name}: ${payload[0].value}`}</p>
+                                </div>
+                            );
+                        }
+                        return null;
+                    }}/>
+                    <Bar dataKey="score" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="flex items-center justify-center h-full min-h-[400px]">
+            <div className="text-center text-muted-foreground">
+              <p>Pilih karyawan dan berikan nilai untuk melihat hasil penilaian.</p>
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
