@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import {
@@ -177,7 +177,7 @@ export default function WorkLogClientPage({
         setLogEntries([{ 
             id: Date.now(), 
             title: '', 
-            description: '',
+            description: '⭐︎ ',
             time: format(new Date(), 'HH:mm'),
             category: 'Low Priority'
         }]);
@@ -198,7 +198,7 @@ export default function WorkLogClientPage({
     setLogEntries(prev => [...prev, { 
         id: Date.now(), 
         title: '', 
-        description: '',
+        description: '⭐︎ ',
         time: format(new Date(), 'HH:mm'),
         category: 'Low Priority'
     }]);
@@ -206,6 +206,28 @@ export default function WorkLogClientPage({
 
   const removeLogEntry = (id: number) => {
     setLogEntries(prev => prev.filter(entry => entry.id !== id));
+  };
+
+  const handleDescriptionKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const textarea = e.currentTarget;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const value = textarea.value;
+
+        const newValue = `${value.substring(0, start)}\n⭐︎ ${value.substring(end)}`;
+        textarea.value = newValue;
+
+        // Manually trigger the change event
+        const event = new Event('input', { bubbles: true });
+        textarea.dispatchEvent(event);
+
+        // Set cursor position after the new content
+        const newCursorPosition = start + 4;
+        textarea.selectionStart = newCursorPosition;
+        textarea.selectionEnd = newCursorPosition;
+    }
   };
 
 
@@ -419,7 +441,13 @@ export default function WorkLogClientPage({
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor={`description-${entry.id}`}>Deskripsi/Detail Pekerjaan</Label>
-                                <Textarea id={`description-${entry.id}`} value={entry.description} onChange={(e) => handleEntryChange(entry.id, 'description', e.target.value)} placeholder="Jelaskan aktivitas yang dilakukan..." required />
+                                <Textarea 
+                                  id={`description-${entry.id}`} 
+                                  value={entry.description} 
+                                  onChange={(e) => handleEntryChange(entry.id, 'description', e.target.value)} 
+                                  onKeyDown={handleDescriptionKeyDown}
+                                  placeholder="Jelaskan aktivitas yang dilakukan..." 
+                                  required />
                             </div>
                         </div>
                     ))}
