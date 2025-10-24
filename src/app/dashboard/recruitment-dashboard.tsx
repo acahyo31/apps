@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { User, Candidate } from '@/lib/types';
+import type { User, Candidate, CandidateStatus } from '@/lib/types';
 import { Users, UserPlus, Clock, CalendarDays } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -32,8 +32,6 @@ async function getDashboardData(user: User) {
     const today = new Date();
     const startOfThisWeek = startOfWeek(today, { weekStartsOn: 1 }); // Monday
 
-    const pendingReviewCount = allEmployees.filter(e => e.employeeStatus === 'pending').length;
-    
     const newThisWeek = filteredCandidates.filter(c => {
         const appliedDate = new Date(c.appliedDate);
         return isAfter(appliedDate, startOfThisWeek);
@@ -58,6 +56,15 @@ async function getDashboardData(user: User) {
 
     const totalCandidatesAggregated = Object.values(aggregateByPositionAndProject(filteredCandidates));
     const newThisWeekAggregated = Object.values(aggregateByPositionAndProject(newThisWeek));
+    
+    const candidateStatusCounts = filteredCandidates.reduce((acc, candidate) => {
+        const status = candidate.status;
+        if (!acc[status]) {
+            acc[status] = 0;
+        }
+        acc[status]++;
+        return acc;
+    }, {} as Record<CandidateStatus, number>);
 
 
     return {
@@ -65,10 +72,10 @@ async function getDashboardData(user: User) {
         allCandidates,
         totalCandidates: filteredCandidates.length,
         totalCandidatesAggregated,
-        pendingReviewCount,
         newThisWeekCount: newThisWeek.length,
         newThisWeekAggregated,
         pendingCandidates,
+        candidateStatusCounts,
     };
 }
 
@@ -137,12 +144,16 @@ export default async function RecruitmentDashboard({ user }: { user: User }) {
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Menunggu Verifikasi HR</CardTitle>
-                        <Clock className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader>
+                        <CardTitle className="text-sm font-medium">Ringkasan Status Kandidat</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{data.pendingReviewCount}</div>
+                    <CardContent className="space-y-2 text-sm">
+                        <div className="flex justify-between"><span>Menunggu:</span> <Badge variant="secondary">{data.candidateStatusCounts.Menunggu || 0}</Badge></div>
+                        <div className="flex justify-between"><span>Interview:</span> <Badge variant="secondary">{data.candidateStatusCounts.Interview || 0}</Badge></div>
+                        <div className="flex justify-between"><span>Tes Unit/Alat:</span> <Badge variant="secondary">{data.candidateStatusCounts['Tes Unit/Alat'] || 0}</Badge></div>
+                        <div className="flex justify-between"><span>Diterima:</span> <Badge variant="default">{data.candidateStatusCounts.Diterima || 0}</Badge></div>
+                        <div className="flex justify-between"><span>Diproses:</span> <Badge variant="outline">{data.candidateStatusCounts.Diproses || 0}</Badge></div>
+                        <div className="flex justify-between"><span>Ditolak:</span> <Badge variant="destructive">{data.candidateStatusCounts.Ditolak || 0}</Badge></div>
                     </CardContent>
                 </Card>
             </div>
