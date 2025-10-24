@@ -80,6 +80,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'separations-review', href: "/dashboard/separations/review", icon: UserSearch, label: "Tinjau PHK" },
   { id: 'bpjs-id-simper', href: "/dashboard/bpjs-id-simper", icon: Database, label: "BPJS, ID & SIMPER" },
   { id: 'violations', href: "/dashboard/violations", icon: AlertTriangle, label: "Catatan Pelanggaran" },
+  { id: 'work-log', href: "/dashboard/work-log", icon: Book, label: "Buku Catatan Kerja" },
   
   // Payroll & Absensi
   { id: 'attendance', href: "/dashboard/attendance", icon: ClipboardCheck, label: lang === 'id' ? "Input Absensi" : "Attendance Input" },
@@ -142,6 +143,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'separations-review' },
     { id: 'bpjs-id-simper' },
     { id: 'violations' },
+    { id: 'work-log' },
     { id: 'attendance' },
     { id: 'payroll' },
     { id: 'payslip' },

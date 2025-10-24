@@ -1,0 +1,275 @@
+
+'use client';
+
+import { useState, useTransition, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { format } from 'date-fns';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarIcon, PlusCircle, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { WorkLog, User } from '@/lib/types';
+import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+export default function WorkLogClientPage({
+  initialLogs,
+  currentUser,
+  usersForFilter,
+}: {
+  initialLogs: WorkLog[];
+  currentUser: User;
+  usersForFilter: { id: string, name: string }[];
+}) {
+  const [logs, setLogs] = useState(initialLogs);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingLog, setEditingLog] = useState<WorkLog | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  // State for filtering
+  const [userFilter, setUserFilter] = useState('all');
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  
+  const filteredLogs = useMemo(() => {
+    return logs.filter(log => {
+      const logDate = new Date(log.date as string);
+      const selectedDate = date ? new Date(date) : null;
+      const matchesDate = !selectedDate || (
+        logDate.getDate() === selectedDate.getDate() &&
+        logDate.getMonth() === selectedDate.getMonth() &&
+        logDate.getFullYear() === selectedDate.getFullYear()
+      );
+      const matchesUser = userFilter === 'all' || log.userId === userFilter;
+      return matchesDate && matchesUser;
+    });
+  }, [logs, userFilter, date]);
+
+  const handleOpenDialog = (log: WorkLog | null = null) => {
+    setEditingLog(log);
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const title = formData.get('title') as string;
+    const description = formData.get('description') as string;
+    const logDate = formData.get('date') as string;
+
+    if (!title || !description || !logDate) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Semua kolom wajib diisi.' });
+        return;
+    }
+
+    startTransition(async () => {
+      try {
+        if (editingLog) {
+          await updateWorkLog(editingLog.id, { title, description, date: new Date(logDate) });
+          toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
+        } else {
+          await createWorkLog({
+            userId: currentUser.id,
+            userName: currentUser.name,
+            userRole: currentUser.role,
+            date: new Date(logDate),
+            title,
+            description,
+          });
+          toast({ title: 'Sukses!', description: 'Catatan baru berhasil disimpan.' });
+        }
+        setIsDialogOpen(false);
+        router.refresh();
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan catatan.' });
+      }
+    });
+  };
+  
+  const handleDelete = (id: string) => {
+    startTransition(async () => {
+      try {
+        await deleteWorkLog(id);
+        toast({ title: 'Sukses!', description: 'Catatan telah dihapus.' });
+        setLogs(prev => prev.filter(log => log.id !== id));
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Gagal menghapus catatan.' });
+      }
+    });
+  };
+
+  const canAddLog = currentUser.role === 'Admin Proyek' || currentUser.role === 'Rekrutmen';
+  const canFilterUser = currentUser.role === 'Administrator' || currentUser.role === 'HR';
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <CardTitle>Buku Catatan Kerja</CardTitle>
+            <CardDescription>
+              {canAddLog 
+                ? 'Catat dan lihat aktivitas kerja harian Anda.' 
+                : 'Lihat catatan kerja harian dari tim Anda.'
+              }
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+             {canFilterUser && (
+                <Select value={userFilter} onValueChange={setUserFilter}>
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                        <SelectValue placeholder="Filter Pengguna" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Semua Pengguna</SelectItem>
+                        {usersForFilter.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+             )}
+             <Popover>
+                <PopoverTrigger asChild>
+                    <Button variant={'outline'} className={cn('w-full sm:w-[240px] justify-start text-left font-normal', !date && 'text-muted-foreground')}>
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {date ? format(date, 'PPP') : <span>Pilih tanggal</span>}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={date} onSelect={setDate} initialFocus /></PopoverContent>
+            </Popover>
+            {canAddLog && (
+              <Button onClick={() => handleOpenDialog()}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Tambah Catatan
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ScrollArea className="h-[65vh]">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tanggal</TableHead>
+                {canFilterUser && <TableHead>Pengguna</TableHead>}
+                <TableHead>Judul Pekerjaan</TableHead>
+                <TableHead>Deskripsi</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredLogs.length > 0 ? (
+                filteredLogs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell>{format(new Date(log.date as string), 'PPP')}</TableCell>
+                    {canFilterUser && <TableCell>{log.userName}</TableCell>}
+                    <TableCell className="font-medium">{log.title}</TableCell>
+                    <TableCell className="max-w-md truncate">{log.description}</TableCell>
+                    <TableCell className="text-right">
+                       {log.userId === currentUser.id && (
+                        <>
+                           <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(log)}><Pencil className="h-4 w-4" /></Button>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Hapus Catatan?</AlertDialogTitle>
+                                        <AlertDialogDescription>Aksi ini tidak dapat dibatalkan.</AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDelete(log.id)}>Hapus</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </>
+                       )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={canFilterUser ? 5 : 4} className="h-24 text-center">
+                    Tidak ada catatan untuk tanggal yang dipilih.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </ScrollArea>
+      </CardContent>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingLog ? 'Edit Catatan Kerja' : 'Tambah Catatan Kerja Baru'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="date">Tanggal</Label>
+              <Input id="date" name="date" type="date" defaultValue={editingLog ? format(new Date(editingLog.date as string), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="title">Judul Pekerjaan</Label>
+              <Input id="title" name="title" placeholder="e.g., Follow up kandidat" defaultValue={editingLog?.title} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">Deskripsi Detail</Label>
+              <Textarea id="description" name="description" placeholder="Jelaskan aktivitas yang dilakukan..." defaultValue={editingLog?.description} required />
+            </div>
+            <DialogFooter>
+              <DialogClose asChild><Button type="button" variant="outline">Batal</Button></DialogClose>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Simpan
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}

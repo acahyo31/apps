@@ -462,3 +462,13 @@ export type ActivityLog = {
     action: string; // e.g., 'LOGIN', 'CREATE_EMPLOYEE', 'UPDATE_PURCHASE_REQUEST'
     description: string;
 };
+
+export type WorkLog = {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: string;
+  date: Date | string;
+  title: string;
+  description: string;
+};

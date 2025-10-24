@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle } from 'lucide-react';
+import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book } from 'lucide-react';
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -81,6 +81,7 @@ const allMenus = [
   { id: 'separations-review', label: 'Tinjau PHK' },
   { id: 'bpjs-id-simper', label: 'BPJS, ID & SIMPER' },
   { id: 'violations', label: 'Catatan Pelanggaran' },
+  { id: 'work-log', label: 'Buku Catatan Kerja' },
   { id: 'attendance', label: 'Input Absensi' },
   { id: 'payroll', label: 'Payroll' },
   { id: 'payslip', label: 'Cetak Slip Gaji' },
@@ -524,7 +525,7 @@ export default function SettingsPage() {
                 <Card>
                     <CardHeader>
                          <CardTitle>Pengaturan Urutan Menu</CardTitle>
-                        <CardDescription>Seret dan lepas untuk mengatur ulang urutan menu di sidebar.</CardDescription>
+                        <CardDescription>Atur ulang urutan menu di sidebar.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="border rounded-md">
