@@ -55,6 +55,12 @@ import { createWorkLog, updateWorkLog, deleteWorkLog } from '@/actions/work-logs
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+type LogEntry = {
+    id: number;
+    title: string;
+    description: string;
+};
+
 export default function WorkLogClientPage({
   initialLogs,
   currentUser,
@@ -77,6 +83,10 @@ export default function WorkLogClientPage({
   const [userFilter, setUserFilter] = useState('all');
   const [date, setDate] = useState<Date | undefined>(new Date());
   
+  // State for new log form
+  const [newLogDate, setNewLogDate] = useState<Date | undefined>(new Date());
+  const [logEntries, setLogEntries] = useState<LogEntry[]>([{ id: Date.now(), title: '', description: '' }]);
+
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
       const logDate = new Date(log.date as string);
@@ -93,6 +103,13 @@ export default function WorkLogClientPage({
 
   const handleOpenDialog = (log: WorkLog | null = null) => {
     setEditingLog(log);
+    if (log) {
+        setLogEntries([{ id: log.id as any, title: log.title, description: log.description }]);
+        setNewLogDate(new Date(log.date as string));
+    } else {
+        setLogEntries([{ id: Date.now(), title: '', description: '' }]);
+        setNewLogDate(new Date());
+    }
     setIsDialogOpen(true);
   };
   
@@ -101,40 +118,65 @@ export default function WorkLogClientPage({
     setIsDetailDialogOpen(true);
   };
 
+  const handleEntryChange = (id: number, field: 'title' | 'description', value: string) => {
+    setLogEntries(prev => prev.map(entry => entry.id === id ? { ...entry, [field]: value } : entry));
+  };
+  
+  const addLogEntry = () => {
+    setLogEntries(prev => [...prev, { id: Date.now(), title: '', description: '' }]);
+  };
+
+  const removeLogEntry = (id: number) => {
+    setLogEntries(prev => prev.filter(entry => entry.id !== id));
+  };
+
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const title = formData.get('title') as string;
-    const description = formData.get('description') as string;
-    const logDate = formData.get('date') as string;
 
-    if (!title || !description || !logDate) {
+    if (editingLog) { // Handle single log edit
+      const { title, description } = logEntries[0];
+      if (!title || !description || !newLogDate) {
         toast({ variant: 'destructive', title: 'Error', description: 'Semua kolom wajib diisi.' });
         return;
-    }
-
-    startTransition(async () => {
-      try {
-        if (editingLog) {
-          await updateWorkLog(editingLog.id, { title, description, date: new Date(logDate) });
-          toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
-        } else {
-          await createWorkLog({
-            userId: currentUser.id,
-            userName: currentUser.name,
-            userRole: currentUser.role,
-            date: new Date(logDate),
-            title,
-            description,
-          });
-          toast({ title: 'Sukses!', description: 'Catatan baru berhasil disimpan.' });
-        }
-        setIsDialogOpen(false);
-        router.refresh();
-      } catch (error) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan catatan.' });
       }
-    });
+      startTransition(async () => {
+        try {
+            await updateWorkLog(editingLog.id, { title, description, date: newLogDate });
+            toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
+            setIsDialogOpen(false);
+            router.refresh();
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Gagal memperbarui catatan.' });
+        }
+      });
+    } else { // Handle multiple new logs creation
+        const validEntries = logEntries.filter(entry => entry.title.trim() && entry.description.trim());
+        if (validEntries.length === 0 || !newLogDate) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Isi setidaknya satu catatan dengan lengkap.' });
+            return;
+        }
+
+        startTransition(async () => {
+            try {
+                for (const entry of validEntries) {
+                    await createWorkLog({
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        userRole: currentUser.role,
+                        date: newLogDate,
+                        title: entry.title,
+                        description: entry.description,
+                    });
+                }
+                toast({ title: 'Sukses!', description: `${validEntries.length} catatan baru berhasil disimpan.` });
+                setIsDialogOpen(false);
+                router.refresh();
+            } catch (error) {
+                toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan beberapa catatan.' });
+            }
+        });
+    }
   };
   
   const handleDelete = (id: string) => {
@@ -253,24 +295,57 @@ export default function WorkLogClientPage({
       </CardContent>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle>{editingLog ? 'Edit Catatan Kerja' : 'Tambah Catatan Kerja Baru'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="date">Tanggal</Label>
-              <Input id="date" name="date" type="date" defaultValue={editingLog ? format(new Date(editingLog.date as string), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="title">Judul Pekerjaan</Label>
-              <Input id="title" name="title" placeholder="e.g., Follow up kandidat" defaultValue={editingLog?.title} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description">Deskripsi Detail</Label>
-              <Textarea id="description" name="description" placeholder="Jelaskan aktivitas yang dilakukan..." defaultValue={editingLog?.description} required />
-            </div>
-            <DialogFooter>
+          <form onSubmit={handleSubmit} className="py-4">
+            <ScrollArea className="max-h-[70vh] pr-6">
+                <div className="space-y-4">
+                    <div className="space-y-2 sticky top-0 bg-background pt-2">
+                        <Label htmlFor="date">Tanggal</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant={'outline'} className={cn('w-[280px] justify-start text-left font-normal', !newLogDate && 'text-muted-foreground')} >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {newLogDate ? format(newLogDate, 'PPP') : <span>Pilih tanggal</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={newLogDate} onSelect={setNewLogDate} initialFocus /></PopoverContent>
+                        </Popover>
+                    </div>
+                    {logEntries.map((entry, index) => (
+                        <div key={entry.id} className="space-y-3 p-4 border rounded-lg relative">
+                             {!editingLog && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="absolute top-2 right-2 h-7 w-7"
+                                    onClick={() => removeLogEntry(entry.id)}
+                                    disabled={logEntries.length <= 1}
+                                >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                             )}
+                            <div className="space-y-2">
+                                <Label htmlFor={`title-${entry.id}`}>Judul Pekerjaan</Label>
+                                <Input id={`title-${entry.id}`} value={entry.title} onChange={(e) => handleEntryChange(entry.id, 'title', e.target.value)} placeholder="e.g., Follow up kandidat" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor={`description-${entry.id}`}>Deskripsi Detail</Label>
+                                <Textarea id={`description-${entry.id}`} value={entry.description} onChange={(e) => handleEntryChange(entry.id, 'description', e.target.value)} placeholder="Jelaskan aktivitas yang dilakukan..." required />
+                            </div>
+                        </div>
+                    ))}
+                    {!editingLog && (
+                        <Button type="button" variant="outline" onClick={addLogEntry}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Tambah Catatan Lain
+                        </Button>
+                    )}
+                </div>
+            </ScrollArea>
+            <DialogFooter className="pt-6">
               <DialogClose asChild><Button type="button" variant="outline">Batal</Button></DialogClose>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
