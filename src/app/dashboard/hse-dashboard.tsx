@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import ViolationChart from './violation-chart';
 import QuickEmployeeSearch from './quick-employee-search';
 import IncidentsRecapCard from './incidents-recap-card';
+import ViolationsRecapCard from './violations-recap-card';
 
 async function getDashboardData() {
     
@@ -36,20 +37,6 @@ async function getDashboardData() {
     ).length;
 
     const activeEmployees = employees.filter(emp => emp.employeeStatus === 'active' && !emp.onLeave).length;
-
-    const violationsSummary = violationRecords.reduce((acc, record) => {
-        const key = `${record.siteLocation}-${record.employeePosition}-${record.status}`;
-        if (!acc[key]) {
-            acc[key] = {
-                project: record.siteLocation,
-                position: record.employeePosition,
-                status: record.status,
-                count: 0
-            };
-        }
-        acc[key].count++;
-        return acc;
-    }, {} as Record<string, { project: string; position: string; status: ViolationRecord['status']; count: number }>);
     
     const violationHistory = violationRecords.reduce((acc, record) => {
         const recordDate = new Date(record.date);
@@ -87,7 +74,6 @@ async function getDashboardData() {
         violationRecords,
         onLeave,
         active: activeEmployees,
-        violationsSummary: Object.values(violationsSummary).sort((a, b) => a.project.localeCompare(b.project) || a.position.localeCompare(b.position)),
         violationHistory: sortedViolationHistory,
         totalViolations,
         incidentRecords,
@@ -96,16 +82,6 @@ async function getDashboardData() {
         incidentsThisMonth,
     };
 }
-
-const getViolationStatusVariant = (status: ViolationRecord['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
-      switch (status) {
-        case 'SP1': return 'default';
-        case 'SP2': return 'secondary';
-        case 'SP3': return 'destructive';
-        case 'SPPT': return 'outline';
-        default: return 'outline';
-      }
-};
 
 export default async function HseDashboard({ user }: { user: User }) {
     const data = await getDashboardData();
@@ -168,45 +144,7 @@ export default async function HseDashboard({ user }: { user: User }) {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <ViolationChart data={data.violationHistory} />
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><AlertOctagon /> Rekap Pelanggaran</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ScrollArea className="h-72">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Proyek</TableHead>
-                                    <TableHead>Jabatan</TableHead>
-                                    <TableHead>Status Peringatan</TableHead>
-                                    <TableHead className="text-right">Jumlah</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {data.violationsSummary.length > 0 ? (
-                                    data.violationsSummary.map((item, index) => (
-                                        <TableRow key={index}>
-                                            <TableCell className="font-medium">{item.project}</TableCell>
-                                            <TableCell>{item.position}</TableCell>
-                                            <TableCell>
-                                                <Badge variant={getViolationStatusVariant(item.status)}>{item.status}</Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right font-bold">{item.count}</TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">
-                                            Tidak ada data pelanggaran.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
+                <ViolationsRecapCard initialViolations={data.violationRecords} />
             </div>
 
         </div>
