@@ -1,5 +1,4 @@
 
-
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getWorkLogs } from '@/actions/work-logs';
@@ -10,7 +9,12 @@ import { UserProvider } from '@/contexts/user-context';
 
 export default async function WorkLogPage() {
   const user = await getAdminSession();
-  if (!user || (user.role !== 'Administrator' && user.role !== 'HR' && user.role !== 'Admin Proyek' && user.role !== 'Rekrutmen')) {
+  if (!user) {
+    redirect('/');
+  }
+
+  const allowedRoles = ['Administrator', 'HR', 'Admin Proyek', 'Rekrutmen', 'Purchasing', 'Disipliner', 'HSE', 'Staf GA'];
+  if (!allowedRoles.includes(user.role)) {
     redirect('/dashboard');
   }
 
@@ -24,9 +28,10 @@ export default async function WorkLogPage() {
         getUsers()
     ]);
     logs = allLogs;
-    usersForFilter = allUsers.filter(u => u.role === 'Admin Proyek' || u.role === 'Rekrutmen');
+    const filterableRoles = ['Admin Proyek', 'Rekrutmen', 'Purchasing', 'Disipliner', 'HSE', 'Staf GA', 'HR'];
+    usersForFilter = allUsers.filter(u => filterableRoles.includes(u.role));
   } else {
-    // Admin Proyek and Rekrutmen see only their own logs
+    // Other allowed roles see only their own logs
     logs = await getWorkLogs({ userId: user.id });
   }
 

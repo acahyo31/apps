@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
@@ -121,6 +120,12 @@ export default function WorkLogClientPage({
   
   // State for new log form
   const [logEntries, setLogEntries] = useState<LogEntry[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
 
   const groupedLogs = useMemo(() => {
     const filtered = logs.filter(log => {
@@ -217,6 +222,7 @@ export default function WorkLogClientPage({
         const value = textarea.value;
 
         const newValue = `${value.substring(0, start)}\n⭐︎ ${value.substring(end)}`;
+        
         textarea.value = newValue;
 
         // Manually trigger the change event
@@ -314,7 +320,7 @@ export default function WorkLogClientPage({
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
   }
 
-  const canAddLog = currentUser.role === 'Admin Proyek' || currentUser.role === 'Rekrutmen';
+  const canAddLog = ['Admin Proyek', 'Rekrutmen', 'Purchasing', 'Disipliner', 'HSE', 'Staf GA', 'HR', 'Administrator'].includes(currentUser.role);
   const canFilterUser = currentUser.role === 'Administrator' || currentUser.role === 'HR';
 
   return (
@@ -375,7 +381,7 @@ export default function WorkLogClientPage({
               {groupedLogs.length > 0 ? (
                 groupedLogs.map((group) => (
                   <TableRow key={group.key}>
-                    <TableCell>{format(new Date(group.date), 'PPP')}</TableCell>
+                    <TableCell>{isClient ? format(new Date(group.date as string), 'PPP') : ''}</TableCell>
                     {canFilterUser && <TableCell>{group.userName}</TableCell>}
                     <TableCell>{group.count} catatan</TableCell>
                     <TableCell className="text-right">
@@ -399,7 +405,7 @@ export default function WorkLogClientPage({
         <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingLog ? 'Edit Catatan Kerja' : 'Tambah Catatan Kerja Baru'}</DialogTitle>
-            <DialogDescription>Tanggal: {format(new Date(), 'PPP')}</DialogDescription>
+            <DialogDescription>Tanggal: {isClient ? format(new Date(), 'PPP') : ''}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
             <ScrollArea className="flex-1 pr-6">
@@ -474,7 +480,7 @@ export default function WorkLogClientPage({
           <DialogHeader>
             <DialogTitle>Detail Catatan Kerja: {selectedGroup?.userName}</DialogTitle>
             <DialogDescription>
-              {selectedGroup && format(new Date(selectedGroup.date as string), 'PPPP')}
+              {selectedGroup && isClient ? format(new Date(selectedGroup.date as string), 'PPPP') : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto pr-6 -mr-6">
@@ -484,7 +490,7 @@ export default function WorkLogClientPage({
                   <CardContent className="p-4">
                     <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-4">
                       <div className="text-sm font-semibold text-muted-foreground pt-0.5">
-                        {format(new Date(log.date as string), 'HH:mm')}
+                        {isClient ? format(new Date(log.date as string), 'HH:mm') : ''}
                       </div>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
