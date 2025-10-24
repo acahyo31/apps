@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import CandidatesClientPage from './client-page';
 import { getCandidates } from '@/actions/candidates';
 import { getPositions } from '@/actions/positions';
-import { getSites } from '@/actions/sites';
+import { getSites, getSitesByIds } from '@/actions/sites';
 import type { Candidate, Position, Site, User } from '@/lib/types';
 
 
@@ -16,10 +16,17 @@ export default async function CandidatesPage() {
     redirect('/dashboard');
   }
 
-  const [candidatesData, positionsData, sitesData] = await Promise.all([
+  let availableSites: Site[] = [];
+  if (user.role === 'Rekrutmen' && user.projectAccess === 'assigned' && user.siteIds && user.siteIds.length > 0) {
+    availableSites = await getSitesByIds(user.siteIds);
+  } else if (user.role === 'Administrator' || user.role === 'HR') {
+    availableSites = await getSites();
+  }
+
+
+  const [candidatesData, positionsData] = await Promise.all([
     getCandidates(),
     getPositions(),
-    getSites()
   ]);
 
   // Serialize date objects in statusHistory to prevent hydration errors.
@@ -38,7 +45,7 @@ export default async function CandidatesPage() {
       initialUser={user}
       initialCandidates={serializedCandidates}
       initialPositions={positionsData}
-      initialSites={sitesData}
+      initialSites={availableSites}
     />
   );
 }
