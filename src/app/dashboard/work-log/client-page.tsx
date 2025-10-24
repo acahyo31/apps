@@ -295,14 +295,14 @@ export default function WorkLogClientPage({
       </CardContent>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-2xl h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingLog ? 'Edit Catatan Kerja' : 'Tambah Catatan Kerja Baru'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="py-4">
-            <ScrollArea className="max-h-[70vh] pr-6">
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
+            <ScrollArea className="flex-1 pr-6">
                 <div className="space-y-4">
-                    <div className="space-y-2 sticky top-0 bg-background pt-2">
+                    <div className="space-y-2 sticky top-0 bg-background pt-2 pb-4">
                         <Label htmlFor="date">Tanggal</Label>
                         <Popover>
                             <PopoverTrigger asChild>
@@ -345,7 +345,7 @@ export default function WorkLogClientPage({
                     )}
                 </div>
             </ScrollArea>
-            <DialogFooter className="pt-6">
+            <DialogFooter className="pt-4 mt-auto">
               <DialogClose asChild><Button type="button" variant="outline">Batal</Button></DialogClose>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
