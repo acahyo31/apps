@@ -1,5 +1,6 @@
 
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -461,6 +462,12 @@ export type ActivityLog = {
     userRole: string;
     action: string; // e.g., 'LOGIN', 'CREATE_EMPLOYEE', 'UPDATE_PURCHASE_REQUEST'
     description: string;
+    ipAddress?: string;
+    userAgent?: string;
+    location?: {
+        latitude: number;
+        longitude: number;
+    };
 };
 
 export type WorkLogCategory = 'Low Priority' | 'High Priority' | 'Urgent Priority';

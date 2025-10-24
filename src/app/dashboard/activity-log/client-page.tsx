@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CalendarIcon, Download } from 'lucide-react';
+import { CalendarIcon, Download, Eye, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { ActivityLog } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -30,6 +30,8 @@ import { cn } from '@/lib/utils';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 export default function ActivityLogClientPage({ initialLogs }: { initialLogs: ActivityLog[] }) {
   const [logs, setLogs] = useState(initialLogs);
@@ -64,6 +66,9 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
       'Peran': log.userRole,
       'Aksi': log.action,
       'Deskripsi': log.description,
+      'Alamat IP': log.ipAddress,
+      'User Agent': log.userAgent,
+      'Lokasi': log.location ? `${log.location.latitude}, ${log.location.longitude}` : 'N/A'
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
@@ -76,6 +81,9 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
       { wch: 15 }, // Peran
       { wch: 20 }, // Aksi
       { wch: 50 }, // Deskripsi
+      { wch: 20 }, // IP
+      { wch: 40 }, // User Agent
+      { wch: 25 }, // Lokasi
     ];
 
     XLSX.writeFile(workbook, 'rekap_aktivitas_pengguna.xlsx');
@@ -146,6 +154,7 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
                 <TableHead>Pengguna</TableHead>
                 <TableHead>Aksi</TableHead>
                 <TableHead>Deskripsi</TableHead>
+                <TableHead className="text-right">Detail</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -161,11 +170,45 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
                       <Badge variant="secondary">{log.action}</Badge>
                     </TableCell>
                     <TableCell className="text-sm">{log.description}</TableCell>
+                    <TableCell className="text-right">
+                       {(log.ipAddress || log.userAgent || log.location) && (
+                           <Dialog>
+                               <DialogTrigger asChild>
+                                   <Button variant="ghost" size="icon"><Eye className="h-4 w-4"/></Button>
+                               </DialogTrigger>
+                               <DialogContent>
+                                   <DialogHeader>
+                                       <DialogTitle>Detail Aktivitas</DialogTitle>
+                                   </DialogHeader>
+                                   <div className="space-y-4 py-4 text-sm">
+                                       {log.ipAddress && <div><Label>Alamat IP</Label><p className="font-mono bg-muted p-2 rounded-md">{log.ipAddress}</p></div>}
+                                       {log.userAgent && <div><Label>User Agent (Perangkat)</Label><p className="bg-muted p-2 rounded-md text-xs">{log.userAgent}</p></div>}
+                                       {log.location && (
+                                           <div>
+                                                <Label>Lokasi Login</Label>
+                                                <div className="flex items-center gap-2">
+                                                    <p>{log.location.latitude}, {log.location.longitude}</p>
+                                                    <a
+                                                        href={`https://www.google.com/maps/search/?api=1&query=${log.location.latitude},${log.location.longitude}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-primary hover:underline flex items-center gap-1"
+                                                    >
+                                                        Lihat Peta <ExternalLink className="h-3 w-3"/>
+                                                    </a>
+                                                </div>
+                                           </div>
+                                       )}
+                                   </div>
+                               </DialogContent>
+                           </Dialog>
+                       )}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">
+                  <TableCell colSpan={5} className="h-24 text-center">
                     Tidak ada catatan aktivitas ditemukan untuk filter yang dipilih.
                   </TableCell>
                 </TableRow>

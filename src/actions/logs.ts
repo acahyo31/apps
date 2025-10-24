@@ -21,10 +21,16 @@ function convertTimestampsToDates(data: any): any {
 // Create a new activity log
 export async function createActivityLog(logData: Omit<ActivityLog, 'id' | 'timestamp'>): Promise<void> {
   try {
-    await addDoc(collection(db, 'activityLogs'), {
-      ...logData,
-      timestamp: new Date(),
-    });
+    const dataToSave = {
+        ...logData,
+        timestamp: new Date(),
+    };
+    // Ensure location is either a GeoPoint-like object or removed
+    if(dataToSave.location && (typeof dataToSave.location.latitude !== 'number' || typeof dataToSave.location.longitude !== 'number')) {
+        delete dataToSave.location;
+    }
+
+    await addDoc(collection(db, 'activityLogs'), dataToSave);
   } catch (error) {
     console.error("Error creating activity log:", error);
     // Fail silently so as not to interrupt the user's action

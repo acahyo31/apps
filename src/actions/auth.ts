@@ -4,8 +4,8 @@
 import { createHash } from 'crypto';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
-import type { User, Employee } from '@/lib/types';
-import { cookies } from 'next/headers';
+import type { User, Employee, ActivityLog } from '@/lib/types';
+import { cookies, headers } from 'next/headers';
 import { getEmployee } from './employees';
 import { getUser } from './users';
 import { createActivityLog } from './logs';
@@ -15,14 +15,25 @@ const EMPLOYEE_SESSION_COOKIE_NAME = 'employee-session';
 
 export async function authenticateUser(
     { email, password }: Pick<User, 'email' | 'password'>, 
-    userType: 'admin' | 'employee' | 'driver' | 'pj'
+    userType: 'admin' | 'employee' | 'driver' | 'pj',
+    location?: { latitude: number; longitude: number }
 ): Promise<{ success: boolean; message: string; userType: 'admin' | 'employee' | 'driver' | 'pj' | null }> {
     if (!email || !password) {
         return { success: false, message: 'Email and password are required.', userType: null };
     }
 
     try {
+        const headersList = headers();
+        const ipAddress = headersList.get('x-forwarded-for') || 'N/A';
+        const userAgent = headersList.get('user-agent') || 'N/A';
+
         const hashedPassword = createHash('md5').update(password).digest('hex');
+        
+        const logDetails: Partial<ActivityLog> = {
+            ipAddress,
+            userAgent,
+            location,
+        };
 
         if (userType === 'admin') {
             const usersRef = collection(db, 'users');
@@ -48,6 +59,7 @@ export async function authenticateUser(
                         userRole: user.role,
                         action: 'LOGIN',
                         description: `Admin user ${user.name} logged in.`,
+                        ...logDetails
                     });
                     
                     return { success: true, message: 'Admin login successful.', userType: 'admin' };
@@ -91,6 +103,7 @@ export async function authenticateUser(
                         userRole: 'Employee',
                         action: 'LOGIN',
                         description: `Employee ${employee.name} logged in as ${userType}.`,
+                        ...logDetails
                     });
                     
                     if (userType === 'driver') {

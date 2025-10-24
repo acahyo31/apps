@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogIn, AlertCircle, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,23 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
     const router = useRouter();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
+
+    useEffect(() => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    setLocation({
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                    });
+                },
+                (err) => {
+                    console.warn(`WARN: ${err.message}`);
+                }
+            );
+        }
+    }, []);
     
     const lang = settings.language || 'id';
 
@@ -53,7 +70,7 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
         const email = formData.get('email') as string;
         const password = formData.get('password') as string;
 
-        const result = await authenticateUser({ email, password }, 'admin');
+        const result = await authenticateUser({ email, password }, 'admin', location || undefined);
 
         if (result.success) {
             router.push('/dashboard');
