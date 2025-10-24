@@ -9,7 +9,7 @@ import type { User, Employee, ViolationRecord, HseRecord } from '@/lib/types';
 import { Users, CalendarOff, UserCheck, AlertTriangle, ListChecks, UserRound, AlertOctagon, FileWarning } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { differenceInDays, getMonth, getYear, format } from 'date-fns';
+import { differenceInDays, getMonth, getYear, format, startOfWeek, startOfMonth } from 'date-fns';
 import { getViolationRecords } from '@/actions/violations';
 import { getHseRecords } from '@/actions/hse';
 import { Badge } from '@/components/ui/badge';
@@ -86,6 +86,12 @@ async function getDashboardData() {
         acc[key].count++;
         return acc;
     }, {} as Record<string, { project: string; position: string | undefined; count: number }>);
+    
+    const startOfThisWeek = startOfWeek(today, { weekStartsOn: 1 });
+    const startOfThisMonth = startOfMonth(today);
+
+    const incidentsThisWeek = incidentRecords.filter(r => new Date(r.date) >= startOfThisWeek).length;
+    const incidentsThisMonth = incidentRecords.filter(r => new Date(r.date) >= startOfThisMonth).length;
 
 
     return {
@@ -97,6 +103,8 @@ async function getDashboardData() {
         violationHistory: sortedViolationHistory,
         totalViolations,
         totalIncidents: incidentRecords.length,
+        incidentsThisWeek,
+        incidentsThisMonth,
         incidentsSummary: Object.values(incidentsSummary).sort((a,b) => (a.project || '').localeCompare(b.project || '') || (a.position || '').localeCompare(b.position || ''))
     };
 }
@@ -134,7 +142,9 @@ export default async function HseDashboard({ user }: { user: User }) {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.totalIncidents}</div>
-                         <p className="text-xs text-muted-foreground">Jumlah semua laporan insiden</p>
+                         <p className="text-xs text-muted-foreground">
+                            Minggu ini: {data.incidentsThisWeek}, Bulan ini: {data.incidentsThisMonth}
+                        </p>
                     </CardContent>
                 </Card>
                 <Card>
