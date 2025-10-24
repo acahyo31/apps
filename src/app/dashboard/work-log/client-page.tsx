@@ -85,6 +85,7 @@ export default function WorkLogClientPage({
   
   // State for new log form
   const [newLogDate, setNewLogDate] = useState<Date | undefined>(new Date());
+  const [newLogTime, setNewLogTime] = useState<string>(format(new Date(), 'HH:mm'));
   const [logEntries, setLogEntries] = useState<LogEntry[]>([{ id: Date.now(), title: '', description: '' }]);
 
   const filteredLogs = useMemo(() => {
@@ -105,10 +106,14 @@ export default function WorkLogClientPage({
     setEditingLog(log);
     if (log) {
         setLogEntries([{ id: log.id as any, title: log.title, description: log.description }]);
-        setNewLogDate(new Date(log.date as string));
+        const logDate = new Date(log.date as string);
+        setNewLogDate(logDate);
+        setNewLogTime(format(logDate, 'HH:mm'));
     } else {
         setLogEntries([{ id: Date.now(), title: '', description: '' }]);
-        setNewLogDate(new Date());
+        const now = new Date();
+        setNewLogDate(now);
+        setNewLogTime(format(now, 'HH:mm'));
     }
     setIsDialogOpen(true);
   };
@@ -134,6 +139,12 @@ export default function WorkLogClientPage({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    const [hours, minutes] = newLogTime.split(':').map(Number);
+    const combinedDate = new Date(newLogDate || new Date());
+    if (!isNaN(hours) && !isNaN(minutes)) {
+        combinedDate.setHours(hours, minutes);
+    }
+
     if (editingLog) { // Handle single log edit
       const { title, description } = logEntries[0];
       if (!title || !description || !newLogDate) {
@@ -142,7 +153,7 @@ export default function WorkLogClientPage({
       }
       startTransition(async () => {
         try {
-            await updateWorkLog(editingLog.id, { title, description, date: newLogDate });
+            await updateWorkLog(editingLog.id, { title, description, date: combinedDate });
             toast({ title: 'Sukses!', description: 'Catatan berhasil diperbarui.' });
             setIsDialogOpen(false);
             router.refresh();
@@ -164,7 +175,7 @@ export default function WorkLogClientPage({
                         userId: currentUser.id,
                         userName: currentUser.name,
                         userRole: currentUser.role,
-                        date: newLogDate,
+                        date: combinedDate,
                         title: entry.title,
                         description: entry.description,
                     });
@@ -253,7 +264,7 @@ export default function WorkLogClientPage({
               {filteredLogs.length > 0 ? (
                 filteredLogs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell>{format(new Date(log.date as string), 'PPP')}</TableCell>
+                    <TableCell>{format(new Date(log.date as string), 'PPP, HH:mm')}</TableCell>
                     {canFilterUser && <TableCell>{log.userName}</TableCell>}
                     <TableCell className="font-medium">{log.title}</TableCell>
                     <TableCell className="max-w-md truncate">{log.description}</TableCell>
@@ -302,17 +313,28 @@ export default function WorkLogClientPage({
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
             <ScrollArea className="flex-1 pr-6">
                 <div className="space-y-4">
-                    <div className="space-y-2 sticky top-0 bg-background pt-2 pb-4">
-                        <Label htmlFor="date">Tanggal</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant={'outline'} className={cn('w-[280px] justify-start text-left font-normal', !newLogDate && 'text-muted-foreground')} >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {newLogDate ? format(newLogDate, 'PPP') : <span>Pilih tanggal</span>}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={newLogDate} onSelect={setNewLogDate} initialFocus /></PopoverContent>
-                        </Popover>
+                    <div className="space-y-2 sticky top-0 bg-background pt-2 pb-4 grid grid-cols-2 gap-4">
+                        <div>
+                            <Label htmlFor="date">Tanggal</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !newLogDate && 'text-muted-foreground')} >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {newLogDate ? format(newLogDate, 'PPP') : <span>Pilih tanggal</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={newLogDate} onSelect={setNewLogDate} initialFocus /></PopoverContent>
+                            </Popover>
+                        </div>
+                         <div>
+                            <Label htmlFor="time">Waktu</Label>
+                            <Input
+                                id="time"
+                                type="time"
+                                value={newLogTime}
+                                onChange={(e) => setNewLogTime(e.target.value)}
+                            />
+                        </div>
                     </div>
                     {logEntries.map((entry, index) => (
                         <div key={entry.id} className="space-y-3 p-4 border rounded-lg relative">
@@ -361,7 +383,7 @@ export default function WorkLogClientPage({
           <DialogHeader>
             <DialogTitle>Detail Catatan Kerja</DialogTitle>
             <DialogDescription>
-              Oleh {selectedLog?.userName} pada {selectedLog && format(new Date(selectedLog.date as string), 'PPP')}
+              Oleh {selectedLog?.userName} pada {selectedLog && format(new Date(selectedLog.date as string), 'PPP, HH:mm')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
