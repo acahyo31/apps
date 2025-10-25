@@ -3,9 +3,9 @@
 'use server';
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, orderBy, Timestamp, limit } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
-import type { DriverAttendance, P2hReport, UnitConditionReport, FuelRequest } from '@/lib/types';
+import type { DriverAttendance, P2hReport, UnitConditionReport, FuelRequest, DriverRouteLog } from '@/lib/types';
 
 
 // Helper to upload base64 file to Firebase Storage and get URL
@@ -204,4 +204,58 @@ export async function getFuelRequestsByDriver(driverId: string): Promise<FuelReq
         console.error("Error fetching fuel requests for driver:", error);
         return [];
     }
+}
+
+
+// Driver Route Logging
+export async function submitDriverRouteLog(data: Omit<DriverRouteLog, 'id' | 'timestamp'>): Promise<{ success: boolean, message: string }> {
+    try {
+        await addDoc(collection(db, 'driverRoutes'), {
+            ...data,
+            timestamp: new Date(),
+        });
+        return { success: true, message: 'Status rute berhasil diperbarui.' };
+    } catch (error) {
+        console.error("Error submitting driver route log:", error);
+        return { success: false, message: 'Gagal memperbarui status rute.' };
+    }
+}
+
+// Get the latest route log for each driver
+export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
+  try {
+    // This is a simplified approach. For a large number of drivers,
+    // this would be inefficient. A better solution would involve a separate
+    // 'latest_location' collection updated by a cloud function, or a different database.
+    // For this app's scale, we'll fetch all drivers and then get the latest log for each.
+    const driverQuery = query(collection(db, 'employees'), where('positions', 'array-contains', 'Driver LV Office'));
+    const driverSnapshot = await getDocs(driverQuery);
+    const driverIds = driverSnapshot.docs.map(doc => doc.id);
+
+    const latestLogs: DriverRouteLog[] = [];
+    
+    for (const driverId of driverIds) {
+        const logQuery = query(
+            collection(db, 'driverRoutes'), 
+            where('driverId', '==', driverId),
+            orderBy('timestamp', 'desc'),
+            limit(1)
+        );
+        const logSnapshot = await getDocs(logQuery);
+        if (!logSnapshot.empty) {
+            const doc = logSnapshot.docs[0];
+            const data = doc.data();
+            latestLogs.push({
+                id: doc.id,
+                ...data,
+                timestamp: (data.timestamp as Timestamp).toDate(),
+            } as DriverRouteLog);
+        }
+    }
+    
+    return latestLogs;
+  } catch (error) {
+    console.error("Error fetching latest driver routes:", error);
+    return [];
+  }
 }

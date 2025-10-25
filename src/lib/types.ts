@@ -1,6 +1,7 @@
 
 
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -331,6 +332,7 @@ export type HseRecord = {
     employeeName?: string;
     fineDeductionPeriods?: number;
     fineDeductionsApplied?: number;
+    siteLocation?: string;
 }
 
 export type DriverAttendance = {
@@ -481,4 +483,15 @@ export type WorkLog = {
   title: string;
   description: string;
   category?: WorkLogCategory;
+};
+
+export type DriverRouteLog = {
+  id: string;
+  driverId: string;
+  driverName: string;
+  timestamp: Date | string;
+  status: 'pengantaran' | 'penjemputan' | 'standby';
+  latitude: number;
+  longitude: number;
+  notes?: string;
 };

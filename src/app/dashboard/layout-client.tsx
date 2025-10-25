@@ -110,6 +110,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   // Operasional & Driver
   { id: 'vehicles', href: "/dashboard/vehicles", icon: Truck, label: "Kendaraan" },
   { id: 'driver-attendance', href: "/dashboard/driver-attendance", icon: ClipboardList, label: "Absensi Driver" },
+  { id: 'driver-tracking', href: "/dashboard/driver-tracking", icon: MapPin, label: "Pantau Driver" },
   { id: 'pj-attendance', href: "/dashboard/pj-attendance", icon: ClipboardList, label: "Absensi PJ" },
 
   // Pengaturan & Master Data
@@ -161,6 +162,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'koperasi-orders' },
     { id: 'vehicles' },
     { id: 'driver-attendance' },
+    { id: 'driver-tracking' },
     { id: 'pj-attendance' },
     { id: 'hse' },
     { id: 'hse-fines' },
@@ -231,6 +233,7 @@ export default function DashboardClientLayout({
         }
         if (role.name === 'Staf Operasional') {
             accessibleMenus.add('operational-dashboard');
+            accessibleMenus.add('driver-tracking');
         }
         if (role.name === 'HSE') {
             accessibleMenus.add('hse-dashboard');

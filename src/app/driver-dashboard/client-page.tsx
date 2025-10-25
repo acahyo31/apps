@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useEffect, useTransition } from 'react';
@@ -22,9 +23,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, MapPin, Send, Loader2, Clock, Fuel, LogOut, ShieldAlert } from 'lucide-react';
+import { Camera, MapPin, Send, Loader2, Clock, Fuel, LogOut, ShieldAlert, Navigation } from 'lucide-react';
 import type { Employee, DriverAttendance, Vehicle, FuelRequest } from '@/lib/types';
-import { submitDriverAttendance, submitP2hReport, submitUnitConditionReport, createFuelRequest } from '@/actions/driver';
+import { submitDriverAttendance, submitP2hReport, submitUnitConditionReport, createFuelRequest, submitDriverRouteLog } from '@/actions/driver';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -64,6 +65,10 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   const [fuelType, setFuelType] = useState<'Solar' | 'Dexlite' | 'Pertalite' | 'Pertamax' | ''>('');
   const [odometerPhoto, setOdometerPhoto] = useState<string | null>(null);
   const [fuelRequests, setFuelRequests] = useState(initialFuelRequests);
+
+  // Route status state
+  const [routeStatus, setRouteStatus] = useState<'pengantaran' | 'penjemputan' | 'standby'>('standby');
+  const [routeNotes, setRouteNotes] = useState('');
 
 
    useEffect(() => {
@@ -291,16 +296,41 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
         }
     });
   };
-  
-    const getStatusVariant = (status: string) => {
-      switch (status) {
-        case 'Pending': return 'secondary';
-        case 'Approved by Purchasing': return 'outline';
-        case 'Approved': return 'default';
-        case 'Rejected': return 'destructive';
-        default: return 'outline';
-      }
-    };
+
+  const handleRouteStatusSubmit = () => {
+    if (!location) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Lokasi tidak ditemukan. Coba lagi.' });
+        return;
+    }
+
+    startTransition(async () => {
+        const result = await submitDriverRouteLog({
+            driverId: employee.id,
+            driverName: employee.name,
+            status: routeStatus,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            notes: routeNotes || undefined,
+        });
+        
+        if (result.success) {
+            toast({ title: 'Sukses!', description: result.message });
+            setRouteNotes(''); // Clear notes after submission
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message });
+        }
+    });
+  };
+    
+  const getStatusVariant = (status: string) => {
+    switch (status) {
+      case 'Pending': return 'secondary';
+      case 'Approved by Purchasing': return 'outline';
+      case 'Approved': return 'default';
+      case 'Rejected': return 'destructive';
+      default: return 'outline';
+    }
+  };
     
   const handleLogout = async () => {
     startTransition(async () => {
@@ -376,6 +406,36 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
 
         {/* Forms Card */}
         <div className="lg:col-span-2 space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Navigation /> Status Rute</CardTitle>
+                    <CardDescription>Perbarui status Anda saat ini untuk pemantauan.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Status Saat Ini</Label>
+                            <Select value={routeStatus} onValueChange={(v) => setRouteStatus(v as any)}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="pengantaran">Pengantaran</SelectItem>
+                                    <SelectItem value="penjemputan">Penjemputan</SelectItem>
+                                    <SelectItem value="standby">Standby</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Catatan (Opsional)</Label>
+                            <Input placeholder="e.g., Menuju lokasi A" value={routeNotes} onChange={e => setRouteNotes(e.target.value)} />
+                        </div>
+                    </div>
+                     <Button className="w-full sm:w-auto" onClick={handleRouteStatusSubmit} disabled={isPending || !location}>
+                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                        Kirim Status Rute
+                    </Button>
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Pengajuan BBM</CardTitle>
