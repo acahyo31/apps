@@ -2,26 +2,92 @@
 import { getAdminSession } from '@/actions/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from 'next/navigation';
+import { getEmployees } from '@/actions/employees';
+import { getSites, getSitesByIds } from '@/actions/sites';
+import type { Employee, Site, User } from '@/lib/types';
+import ManagementDashboardClient from './dashboard-client';
+
+export type EmployeeStats = {
+    active: number;
+    separated: number; // resign + phk
+    pending: number; // pending + Verifikasi Data
+};
+
+export type ProjectStats = {
+    site: Site;
+    stats: EmployeeStats;
+};
+
+
+async function getDashboardData(user: User): Promise<ProjectStats[]> {
+    
+    let sites: Site[] = [];
+    let siteIds: string[] | undefined = undefined;
+
+    // 'Direksi' or 'HR' with reviewer roles see all sites they have access to.
+    // 'Team Leader' sees sites of their team members.
+    if (user.reviewerRole === 'Direksi' || user.reviewerRole === 'HR') {
+        sites = user.siteIds ? await getSitesByIds(user.siteIds) : await getSites();
+        siteIds = sites.map(s => s.id);
+    }
+
+    const employees = await getEmployees({ siteIds });
+    
+    if (user.reviewerRole === 'Team Leader') {
+        const teamMemberIds = new Set(employees.filter(e => e.reportsTo === user.id).map(e => e.id));
+        const teamSites = new Set(employees.filter(e => teamMemberIds.has(e.id)).map(e => e.siteLocation));
+        const allSites = await getSites();
+        sites = allSites.filter(s => teamSites.has(s.name));
+    }
+
+
+    const statsByProject = sites.map(site => {
+        const projectEmployees = employees.filter(emp => emp.siteLocation === site.name);
+
+        const stats: EmployeeStats = projectEmployees.reduce((acc, emp) => {
+            switch(emp.employeeStatus) {
+                case 'active':
+                    acc.active++;
+                    break;
+                case 'resign':
+                case 'phk':
+                    acc.separated++;
+                    break;
+                case 'pending':
+                case 'Verifikasi Data':
+                    acc.pending++;
+                    break;
+            }
+            return acc;
+        }, { active: 0, separated: 0, pending: 0 });
+
+        return { site, stats };
+    });
+
+    return statsByProject;
+}
+
 
 export default async function ManagementDashboardPage() {
     const user = await getAdminSession();
-    if (!user) {
+    if (!user || !user.reviewerRole) {
         redirect('/');
     }
 
+    const projectStats = await getDashboardData(user);
+
     return (
-        <div className="space-y-6">
+         <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Selamat Datang di Portal Manajemen, {user.name}</CardTitle>
                     <CardDescription>
-                        Gunakan menu di samping untuk membuat laporan kerja atau memberikan penilaian kinerja kepada tim Anda.
+                        Gunakan menu di bawah untuk membuat laporan kerja atau memberikan penilaian kinerja kepada tim Anda.
                     </CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <p>Portal ini dirancang untuk membantu Anda mengelola tugas-tugas manajerial dengan lebih efisien.</p>
-                </CardContent>
             </Card>
+
+            <ManagementDashboardClient projectStats={projectStats} />
         </div>
     );
 }
