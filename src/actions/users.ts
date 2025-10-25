@@ -132,19 +132,26 @@ export async function updateUser(id: string, user: Partial<User>): Promise<void>
 }
 
 // New function to update team structure
-export async function updateTeamStructure(leaderId: string, memberPosition: string): Promise<void> {
+export async function updateTeamStructure(leaderId: string, memberPositions: string[]): Promise<void> {
+  if (!memberPositions || memberPositions.length === 0) {
+    throw new Error('No positions specified.');
+  }
+
   const employeesRef = collection(db, 'employees');
-  const q = query(employeesRef, where('positions', 'array-contains', memberPosition));
+  const q = query(employeesRef, where('positions', 'array-contains-any', memberPositions));
   const querySnapshot = await getDocs(q);
 
   if (querySnapshot.empty) {
-    throw new Error('No employees found with the specified position.');
+    throw new Error('No employees found with the specified positions.');
   }
 
   const batch = writeBatch(db);
   querySnapshot.forEach((employeeDoc) => {
-    const docRef = doc(db, 'employees', employeeDoc.id);
-    batch.update(docRef, { reportsTo: leaderId });
+    // Don't make the leader report to themselves
+    if (employeeDoc.id !== leaderId) {
+      const docRef = doc(db, 'employees', employeeDoc.id);
+      batch.update(docRef, { reportsTo: leaderId });
+    }
   });
 
   await batch.commit();

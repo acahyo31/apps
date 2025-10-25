@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -26,12 +27,13 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { updateTeamStructure } from '@/actions/users';
 import type { Employee, Position } from '@/lib/types';
-import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function ReviewerAccessClientPage({
@@ -42,29 +44,43 @@ export default function ReviewerAccessClientPage({
   allPositions: Position[],
 }) {
   const [teamLeader, setTeamLeader] = useState<Employee | null>(null);
-  const [selectedPosition, setSelectedPosition] = useState('');
+  const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
+  const [positionToAdd, setPositionToAdd] = useState('');
   const [isSaving, startSaving] = useTransition();
   const { toast } = useToast();
 
   const teamMembers = useMemo(() => {
-    if (!selectedPosition) return [];
-    return allEmployees.filter(e => e.positions?.includes(selectedPosition));
-  }, [allEmployees, selectedPosition]);
+    if (selectedPositions.length === 0) return [];
+    return allEmployees.filter(e => 
+      selectedPositions.some(pos => e.positions?.includes(pos))
+    );
+  }, [allEmployees, selectedPositions]);
+  
+  const addPosition = () => {
+    if (positionToAdd && !selectedPositions.includes(positionToAdd)) {
+        setSelectedPositions([...selectedPositions, positionToAdd]);
+        setPositionToAdd('');
+    }
+  };
+
+  const removePosition = (positionName: string) => {
+      setSelectedPositions(selectedPositions.filter(p => p !== positionName));
+  };
 
 
   const handleSave = () => {
-    if (!teamLeader || !selectedPosition) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Harap pilih Team Leader dan Jabatan.' });
+    if (!teamLeader || selectedPositions.length === 0) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Harap pilih Team Leader dan minimal satu Jabatan.' });
         return;
     }
 
     startSaving(async () => {
       try {
-        await updateTeamStructure(teamLeader.id, selectedPosition);
-        toast({ title: 'Sukses!', description: `Struktur tim untuk ${selectedPosition} telah diperbarui.` });
+        await updateTeamStructure(teamLeader.id, selectedPositions);
+        toast({ title: 'Sukses!', description: `Struktur tim telah diperbarui.` });
         // Optionally reset state
         setTeamLeader(null);
-        setSelectedPosition('');
+        setSelectedPositions([]);
       } catch (error) {
         toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan perubahan struktur tim.' });
       }
@@ -118,14 +134,33 @@ export default function ReviewerAccessClientPage({
                 <Label className="flex items-center gap-2 font-semibold">
                     <Briefcase className="h-5 w-5" /> Pilih Jabatan Anggota Tim
                 </Label>
-                <Select value={selectedPosition} onValueChange={setSelectedPosition}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Pilih jabatan..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {allPositions.map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+                <div className="flex items-center gap-2">
+                  <Select value={positionToAdd} onValueChange={setPositionToAdd}>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Pilih jabatan..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                          {allPositions.filter(p => !selectedPositions.includes(p.name)).map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
+                      </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" onClick={addPosition} disabled={!positionToAdd}>
+                    <PlusCircle className="h-4 w-4" />
+                  </Button>
+                </div>
+                 <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
+                    {selectedPositions.length > 0 ? (
+                        selectedPositions.map((pos) => (
+                        <Badge key={pos} variant="secondary" className="flex items-center gap-2">
+                            {pos}
+                            <button type="button" onClick={() => removePosition(pos)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
+                                <Trash2 className="h-3 w-3 text-destructive" />
+                            </button>
+                        </Badge>
+                    ))
+                    ) : (
+                        <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
+                    )}
+                </div>
             </div>
         </div>
         
@@ -134,7 +169,7 @@ export default function ReviewerAccessClientPage({
                 <CardHeader>
                     <CardTitle>Pratinjau Anggota Tim</CardTitle>
                     <CardDescription>
-                        Berikut adalah daftar karyawan dengan jabatan <span className="font-bold">{selectedPosition}</span> yang akan melapor ke <span className="font-bold">{teamLeader?.name || '...'}</span>.
+                        Berikut adalah daftar karyawan dengan jabatan yang dipilih, yang akan melapor ke <span className="font-bold">{teamLeader?.name || '...'}</span>.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -159,7 +194,7 @@ export default function ReviewerAccessClientPage({
         )}
         
         <div className="flex justify-end pt-4">
-            <Button onClick={handleSave} disabled={isSaving || !teamLeader || !selectedPosition}>
+            <Button onClick={handleSave} disabled={isSaving || !teamLeader || selectedPositions.length === 0}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Simpan Struktur Tim
             </Button>
