@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -18,10 +17,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 
-const getOverallScore = (scores: Record<string, number>, kpis: KpiDefinition[]) => {
-  if (kpis.length === 0) return 0;
-  const totalScore = kpis.reduce((sum, kpi) => sum + (scores[kpi.id] || 0), 0);
-  return totalScore / kpis.length;
+const getPerformanceSummary = (score: number) => {
+  if (score >= 9) return { level: 'Memuaskan', description: 'Kinerja luar biasa, jauh melampaui ekspektasi.' };
+  if (score >= 6) return { level: 'Sangat Baik', description: 'Kinerja secara konsisten melampaui ekspektasi.' };
+  if (score >= 3) return { level: 'Baik', description: 'Kinerja memenuhi ekspektasi. Terkadang ada ruang untuk perbaikan.' };
+  return { level: 'Buruk', description: 'Kinerja di bawah ekspektasi. Perlu perhatian dan perbaikan segera.' };
 };
 
 export default function TeamReviewClientPage({
@@ -43,6 +43,17 @@ export default function TeamReviewClientPage({
   const [existingReview, setExistingReview] = useState<PerformanceReview | null>(null);
 
   const selectedMember = useMemo(() => teamMembers.find(m => m.id === selectedMemberId), [teamMembers, selectedMemberId]);
+  
+  const relevantKpis = useMemo(() => {
+    if (!reviewer.reviewerRole) return [];
+    
+    const role = reviewer.reviewerRole;
+    if (role === 'Direksi') {
+        return kpiDefinitions;
+    }
+    return kpiDefinitions.filter(kpi => kpi.roles?.includes(role));
+  }, [kpiDefinitions, reviewer.reviewerRole]);
+
 
   // Fetch existing review when member or period changes
   useMemo(() => {
@@ -55,12 +66,21 @@ export default function TeamReviewClientPage({
                 setComments(reviewByCurrentReviewer.comments || '');
             } else {
                 setExistingReview(null);
-                setScores({});
+                // Initialize scores to 1 for all relevant KPIs
+                const initialScores: Record<string, number> = {};
+                relevantKpis.forEach(kpi => {
+                    initialScores[kpi.id] = 1;
+                });
+                setScores(initialScores);
                 setComments('');
             }
         });
+    } else {
+        setExistingReview(null);
+        setScores({});
+        setComments('');
     }
-  }, [selectedMemberId, period, reviewer.id]);
+  }, [selectedMemberId, period, reviewer.id, relevantKpis]);
 
   const handleScoreChange = (kpiId: string, value: number[]) => {
     setScores(prev => ({ ...prev, [kpiId]: value[0] }));
@@ -72,14 +92,20 @@ export default function TeamReviewClientPage({
       return;
     }
     
-    if (kpiDefinitions.some(kpi => scores[kpi.id] === undefined)) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Mohon berikan nilai untuk semua KPI.' });
+    if (relevantKpis.some(kpi => scores[kpi.id] === undefined)) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Mohon berikan nilai untuk semua KPI yang relevan.' });
         return;
     }
+    
+    // We only calculate overall score based on the KPIs this role is responsible for.
+    // A final aggregation will happen on the report page.
+    const totalWeight = relevantKpis.reduce((sum, kpi) => sum + kpi.weight, 0);
+    const overallScoreForThisReview = relevantKpis.reduce((sum, kpi) => {
+        return sum + ((scores[kpi.id] || 0) * kpi.weight);
+    }, 0) / (totalWeight || 1);
 
     startTransition(async () => {
       try {
-        const overallScore = getOverallScore(scores, kpiDefinitions);
         await submitPerformanceReview({
           revieweeId: selectedMember.id,
           reviewerId: reviewer.id,
@@ -87,7 +113,7 @@ export default function TeamReviewClientPage({
           reviewerRole: reviewer.reviewerRole!,
           period,
           scores,
-          overallScore,
+          overallScore: overallScoreForThisReview,
           comments,
         });
 
@@ -147,24 +173,25 @@ export default function TeamReviewClientPage({
           <Card>
             <CardHeader>
               <CardTitle>Formulir Penilaian: {selectedMember.name}</CardTitle>
-              <CardDescription>Jabatan: {selectedMember.position}</CardDescription>
+              <CardDescription>Jabatan: {selectedMember.positions?.join(', ')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-8">
-              {kpiDefinitions.map(kpi => (
+              {relevantKpis.map(kpi => (
                 <div key={kpi.id} className="space-y-3">
                   <div className="flex justify-between items-center">
                     <div>
                       <Label htmlFor={kpi.id}>{kpi.name}</Label>
                       <p className="text-xs text-muted-foreground">{kpi.description}</p>
                     </div>
-                    <span className="text-sm font-bold w-12 text-center rounded-md bg-primary text-primary-foreground">
+                    <span className="text-lg font-bold w-12 text-center rounded-md bg-primary text-primary-foreground">
                       {scores[kpi.id] || 0}
                     </span>
                   </div>
                   <Slider
                     id={kpi.id}
-                    defaultValue={[scores[kpi.id] || 50]}
-                    max={100}
+                    defaultValue={[scores[kpi.id] || 1]}
+                    min={1}
+                    max={10}
                     step={1}
                     onValueChange={(value) => handleScoreChange(kpi.id, value)}
                   />
@@ -192,3 +219,5 @@ export default function TeamReviewClientPage({
     </div>
   );
 }
+
+  
