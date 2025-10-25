@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog } from 'lucide-react';
+import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog, Trash2 } from 'lucide-react';
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -185,6 +185,10 @@ export default function SettingsPage() {
             setMenuOrder(prev => [...prev, { id: menuToAdd }]);
             setMenuToAdd('');
         }
+    };
+    
+    const handleRemoveMenu = (menuId: string) => {
+        setMenuOrder(prev => prev.filter(item => item.id !== menuId));
     };
 
     const handlePermissionChange = (roleId: string, menuId: string, checked: boolean) => {
@@ -544,6 +548,9 @@ export default function SettingsPage() {
                                         </Button>
                                         <Button type="button" variant="ghost" size="icon" onClick={() => moveMenuItem(index, 'down')} disabled={index === menuOrder.length - 1}>
                                             <ArrowDown className="h-4 w-4" />
+                                        </Button>
+                                        <Button type="button" variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveMenu(item.id)}>
+                                            <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 </div>
