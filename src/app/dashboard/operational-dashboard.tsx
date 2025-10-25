@@ -1,5 +1,5 @@
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { User, Vehicle, P2hReport, FuelRequest, DriverRouteLog } from "@/lib/types";
 import { Truck, Fuel, GitPullRequest, Wrench, Navigation, Eye } from "lucide-react";
