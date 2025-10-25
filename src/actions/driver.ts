@@ -1,9 +1,8 @@
 
-
 'use server';
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, orderBy, Timestamp, limit } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, orderBy, Timestamp, limit, doc, getDoc } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from "firebase/storage";
 import type { DriverAttendance, P2hReport, UnitConditionReport, FuelRequest, DriverRouteLog } from '@/lib/types';
 
@@ -224,10 +223,6 @@ export async function submitDriverRouteLog(data: Omit<DriverRouteLog, 'id' | 'ti
 // Get the latest route log for each driver
 export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
   try {
-    // This is a simplified approach. For a large number of drivers,
-    // this would be inefficient. A better solution would involve a separate
-    // 'latest_location' collection updated by a cloud function, or a different database.
-    // For this app's scale, we'll fetch all drivers and then get the latest log for each.
     const driverQuery = query(collection(db, 'employees'), where('positions', 'array-contains', 'Driver LV Office'));
     const driverSnapshot = await getDocs(driverQuery);
     const driverIds = driverSnapshot.docs.map(doc => doc.id);
@@ -235,6 +230,8 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
     const latestLogs: DriverRouteLog[] = [];
     
     for (const driverId of driverIds) {
+        // Query for logs of one driver, order by time, and get only the latest one.
+        // This avoids a composite index on the whole collection.
         const logQuery = query(
             collection(db, 'driverRoutes'), 
             where('driverId', '==', driverId),
@@ -259,3 +256,5 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
     return [];
   }
 }
+
+    
