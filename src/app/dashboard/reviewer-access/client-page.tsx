@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition, useRef } from 'react';
@@ -27,7 +28,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { updateTeamStructure, removeTeamStructure } from '@/actions/users';
 import type { Employee, Position, User } from '@/lib/types';
-import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2, Pencil } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2, Pencil, Crown, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -148,6 +149,9 @@ export default function ReviewerAccessClientPage({
   if (!currentUser) return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin"/></div>
   
   const canManageTeams = currentUser.role === 'Administrator' || currentUser.role === 'HR';
+  
+  const globalReviewers = leaders.filter(l => l.reviewerRole === 'Direksi' || l.reviewerRole === 'HR');
+
 
   return (
     <div className="space-y-6">
@@ -156,7 +160,7 @@ export default function ReviewerAccessClientPage({
           <CardHeader>
             <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
             <CardDescription>
-              Tentukan Atasan (Manager/Direksi/HR/Team Leader) dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
+              Tentukan Atasan (Manager/Team Leader) dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -178,7 +182,7 @@ export default function ReviewerAccessClientPage({
                                 <CommandList>
                                     <CommandEmpty>Tidak ada atasan ditemukan.</CommandEmpty>
                                     <CommandGroup>
-                                        {leaders.map((leader) => (
+                                        {leaders.filter(l => l.reviewerRole === 'Manager' || l.reviewerRole === 'Team Leader').map((leader) => (
                                             <CommandItem
                                                 key={leader.id}
                                                 value={`${leader.name} ${leader.reviewerRole}`}
@@ -267,90 +271,119 @@ export default function ReviewerAccessClientPage({
         </Card>
       )}
 
-       <Card>
-        <CardHeader>
-          <CardTitle>Struktur Tim Saat Ini</CardTitle>
-          <CardDescription>Daftar semua tim yang telah diatur.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Accordion type="single" collapsible className="w-full">
-            {teams.length > 0 ? (
-              teams.map((team) => (
-                <AccordionItem value={team.leader.id} key={team.leader.id}>
-                    <div className="flex items-center border-b">
-                        <AccordionTrigger className="flex-1 py-3 hover:no-underline">
-                            <div className="flex items-center gap-3">
-                            <Avatar className="h-9 w-9">
-                                <AvatarImage src={team.leader.avatar} alt={team.leader.name} />
-                                <AvatarFallback>{team.leader.name?.charAt(0)}</AvatarFallback>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle>Struktur Tim Saat Ini</CardTitle>
+            <CardDescription>Daftar semua tim (Atasan & Anggota) yang telah diatur.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {teams.length > 0 ? (
+                teams.map((team) => (
+                  <AccordionItem value={team.leader.id} key={team.leader.id}>
+                      <div className="flex items-center border-b">
+                          <AccordionTrigger className="flex-1 py-3 hover:no-underline">
+                              <div className="flex items-center gap-3">
+                              <Avatar className="h-9 w-9">
+                                  <AvatarImage src={team.leader.avatar} alt={team.leader.name} />
+                                  <AvatarFallback>{team.leader.name?.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                  <div className="font-semibold">{team.leader.name} <span className="text-sm font-normal text-muted-foreground">({team.leader.reviewerRole})</span></div>
+                                  <div className="text-sm text-muted-foreground">
+                                  {team.members.length} anggota tim
+                                  </div>
+                              </div>
+                              </div>
+                          </AccordionTrigger>
+                          {canManageTeams && (
+                              <div className="flex items-center pr-4">
+                                 <Button variant="ghost" size="icon" className="mr-2 h-8 w-8" onClick={() => handleEditTeam(team)}>
+                                      <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 w-8">
+                                              <Trash2 className="h-4 w-4" />
+                                          </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                              <AlertDialogTitle>Hapus Tim Ini?</AlertDialogTitle>
+                                              <AlertDialogDescription>
+                                                  Aksi ini akan menghapus {team.leader.name} sebagai atasan untuk {team.members.length} anggotanya. Ini tidak bisa dibatalkan.
+                                              </AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => handleDeleteTeam(team.leader.id)} disabled={isSaving}>
+                                                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Hapus
+                                              </AlertDialogAction>
+                                          </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                  </AlertDialog>
+                              </div>
+                          )}
+                      </div>
+                    <AccordionContent>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Nama Anggota</TableHead>
+                            <TableHead>Jabatan</TableHead>
+                            <TableHead>Proyek</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {team.members.map((member) => (
+                            <TableRow key={member.id}>
+                              <TableCell>{member.name}</TableCell>
+                              <TableCell>{member.positions?.join(', ')}</TableCell>
+                              <TableCell>{member.siteLocation}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))
+              ) : (
+                <div className="text-center text-muted-foreground p-8">
+                  Belum ada struktur tim yang diatur.
+                </div>
+              )}
+            </Accordion>
+          </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Penilai Global</CardTitle>
+                <CardDescription>Pengguna dengan peran Direksi atau HR dapat menilai semua karyawan.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ul className="space-y-4">
+                    {globalReviewers.map(reviewer => (
+                        <li key={reviewer.id} className="flex items-center gap-4 p-3 border rounded-md">
+                            <Avatar className="h-10 w-10">
+                                <AvatarImage src={reviewer.avatar} alt={reviewer.name} />
+                                <AvatarFallback>{reviewer.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <div className="font-semibold">{team.leader.name} <span className="text-sm font-normal text-muted-foreground">({team.leader.reviewerRole})</span></div>
-                                <div className="text-sm text-muted-foreground">
-                                {team.members.length} anggota tim
-                                </div>
+                                <p className="font-semibold">{reviewer.name}</p>
+                                <Badge variant="outline">
+                                    {reviewer.reviewerRole === 'Direksi' ? <Crown className="h-3 w-3 mr-1"/> : <Shield className="h-3 w-3 mr-1"/>}
+                                    {reviewer.reviewerRole}
+                                </Badge>
                             </div>
-                            </div>
-                        </AccordionTrigger>
-                        {canManageTeams && (
-                            <div className="flex items-center pr-4">
-                               <Button variant="ghost" size="icon" className="mr-2 h-8 w-8" onClick={() => handleEditTeam(team)}>
-                                    <Pencil className="h-4 w-4" />
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 w-8">
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Hapus Tim Ini?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Aksi ini akan menghapus {team.leader.name} sebagai atasan untuk {team.members.length} anggotanya. Ini tidak bisa dibatalkan.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Batal</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleDeleteTeam(team.leader.id)} disabled={isSaving}>
-                                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Hapus
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </div>
-                        )}
-                    </div>
-                  <AccordionContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Nama Anggota</TableHead>
-                          <TableHead>Jabatan</TableHead>
-                          <TableHead>Proyek</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {team.members.map((member) => (
-                          <TableRow key={member.id}>
-                            <TableCell>{member.name}</TableCell>
-                            <TableCell>{member.positions?.join(', ')}</TableCell>
-                            <TableCell>{member.siteLocation}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </AccordionContent>
-                </AccordionItem>
-              ))
-            ) : (
-              <div className="text-center text-muted-foreground p-8">
-                Belum ada struktur tim yang diatur.
-              </div>
-            )}
-          </Accordion>
-        </CardContent>
-      </Card>
+                        </li>
+                    ))}
+                    {globalReviewers.length === 0 && <p className="text-sm text-muted-foreground text-center">Tidak ada penilai global yang diatur.</p>}
+                </ul>
+            </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

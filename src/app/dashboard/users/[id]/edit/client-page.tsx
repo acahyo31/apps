@@ -57,6 +57,8 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
         const password = formData.get('password') as string;
         const positionName = formData.get('positionName') as string;
         const shiftName = formData.get('shiftName') as User['shiftName'];
+        const reviewerRole = formData.get('reviewerRole') as User['reviewerRole'];
+
 
         const userData: Partial<User> = { 
           name, 
@@ -66,6 +68,7 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
           siteIds: (role === 'Admin Proyek' || projectAccess === 'assigned') ? selectedSiteIds : undefined,
           shiftAccess: role === 'Admin Proyek' ? shiftAccess : undefined,
           shiftName: role === 'Admin Proyek' && shiftAccess === 'assigned' ? shiftName : undefined,
+          reviewerRole: reviewerRole,
         };
 
         if (password) {
@@ -143,6 +146,22 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                             </SelectContent>
                         </Select>
                     </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="reviewerRole">Peran Penilai (Opsional)</Label>
+                        <Select name="reviewerRole" defaultValue={user.reviewerRole}>
+                            <SelectTrigger id="reviewerRole">
+                                <SelectValue placeholder="Pilih peran penilai" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="_none_">Tidak ada</SelectItem>
+                                <SelectItem value="Team Leader">Team Leader</SelectItem>
+                                <SelectItem value="Manager">Manager</SelectItem>
+                                <SelectItem value="Direksi">Direksi</SelectItem>
+                                <SelectItem value="HR">HR</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
 
                     {showProjectAccessOptions && (
                         <div className="space-y-3 md:col-span-2">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -94,6 +95,7 @@ export default function UsersClientPage({ initialUsers }: { initialUsers: User[]
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
+                    <TableHead>Reviewer Role</TableHead>
                     <TableHead className="w-[100px] text-right">Actions</TableHead>
                 </TableRow>
             </TableHeader>
@@ -105,6 +107,9 @@ export default function UsersClientPage({ initialUsers }: { initialUsers: User[]
                         <TableCell>{user.email}</TableCell>
                          <TableCell>
                             <Badge variant="secondary">{user.role}</Badge>
+                        </TableCell>
+                         <TableCell>
+                            {user.reviewerRole && <Badge variant="outline">{user.reviewerRole}</Badge>}
                         </TableCell>
                         <TableCell className="text-right">
                              <DropdownMenu>
@@ -148,7 +153,7 @@ export default function UsersClientPage({ initialUsers }: { initialUsers: User[]
                 ))
                ) : (
                 <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                         No users found.
                     </TableCell>
                 </TableRow>

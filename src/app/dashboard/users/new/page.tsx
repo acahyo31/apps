@@ -108,6 +108,8 @@ export default function NewUserPage() {
         const password = formData.get('password') as string;
         const positionName = formData.get('positionName') as string;
         const shiftName = formData.get('shiftName') as User['shiftName'];
+        const reviewerRole = formData.get('reviewerRole') as User['reviewerRole'];
+
 
         const userData: Omit<User, 'id'> = { 
             name: selectedEmployee?.name || '', 
@@ -119,6 +121,7 @@ export default function NewUserPage() {
             siteIds: (role === 'Admin Proyek' || projectAccess === 'assigned') ? selectedSiteIds : undefined,
             shiftAccess: role === 'Admin Proyek' ? shiftAccess : undefined,
             shiftName: role === 'Admin Proyek' && shiftAccess === 'assigned' ? shiftName : undefined,
+            reviewerRole: reviewerRole,
         };
 
         if (role === 'Admin Absensi') {
@@ -203,6 +206,21 @@ export default function NewUserPage() {
                                 {roles.map((role) => (
                                     <SelectItem key={role.id} value={role.name}>{role.name}</SelectItem>
                                 ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="reviewerRole">Peran Penilai (Opsional)</Label>
+                        <Select name="reviewerRole">
+                            <SelectTrigger id="reviewerRole">
+                                <SelectValue placeholder="Pilih peran penilai" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="_none_">Tidak ada</SelectItem>
+                                <SelectItem value="Team Leader">Team Leader</SelectItem>
+                                <SelectItem value="Manager">Manager</SelectItem>
+                                <SelectItem value="Direksi">Direksi</SelectItem>
+                                <SelectItem value="HR">HR</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
