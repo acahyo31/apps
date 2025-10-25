@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo, useTransition } from 'react';
@@ -76,47 +75,35 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
   const [reportsTo, setReportsTo] = useState(employee.reportsTo);
-
   const [siteLocation, setSiteLocation] = useState(employee.siteLocation || '');
   
-  const DatePicker = ({
-    date,
-    setDate,
-    showYearDropdown = false
-  }: {
-    date: Date | undefined;
-    setDate: (date: Date | undefined) => void;
-    showYearDropdown?: boolean;
-  }) => {
-      return (
-        <Popover>
-        <PopoverTrigger asChild>
-            <Button
-            variant={'outline'}
-            className={cn(
-                'w-full justify-start text-left font-normal',
-                !date && 'text-muted-foreground'
-            )}
-            >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date ? format(date, 'PPP') : <span>Pick a date</span>}
-            </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0">
-            <Calendar 
-                mode="single" 
-                selected={date} 
-                onSelect={setDate} 
-                initialFocus 
-                captionLayout={showYearDropdown ? "dropdown-buttons" : "buttons"}
-                fromYear={showYearDropdown ? 1960 : undefined}
-                toYear={showYearDropdown ? new Date().getFullYear() : undefined}
-            />
-        </PopoverContent>
-        </Popover>
-    );
-  };
-  
+  const [photoPreview, setPhotoPreview] = useState<string | null>(employee.avatar || null);
+  const [ktpPreview, setKtpPreview] = useState<string | null>(employee.ktpPhoto || null);
+  const [simPreview, setSimPreview] = useState<string | null>(employee.simPhoto || null);
+  const [sioPreview, setSioPreview] = useState<string | null>(employee.sioPhoto || null);
+  const [kkPreview, setKkPreview] = useState<string | null>(employee.kartuKeluargaPhoto || null);
+  const [bankBookPreview, setBankBookPreview] = useState<string | null>(employee.bankBookPhoto || null);
+  const [bpjsStatus, setBpjsStatus] = useState<string | undefined>(employee.bpjsStatus);
+  const [canGeneratePayslip, setCanGeneratePayslip] = useState(true);
+  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>([]);
+  const [positionToAdd, setPositionToAdd] = useState('');
+  const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
+
+  const filteredPositions = useMemo(() => {
+    if (!siteLocation) {
+        const siteForEmployee = sites.find(s => s.name === employee.siteLocation);
+        if (siteForEmployee) {
+             return positions.filter(p => !p.projectName || p.projectName === siteForEmployee.name);
+        }
+        return positions.filter(p => !p.projectName);
+    }
+    const site = sites.find(s => s.name === siteLocation);
+    if (!site) return positions.filter(p => !p.projectName);
+
+    return positions.filter(p => !p.projectName || p.projectName === site.name);
+  }, [positions, siteLocation, sites, employee.siteLocation]);
+
+
   useEffect(() => {
     const fetchUsers = async () => {
         const usersData = await getUsers();
@@ -163,39 +150,22 @@ export default function EditEmployeePageClient({ employee, departments, position
     }
   }, [contractStartDate, contractDurationMonths]);
 
-
-  const [photoPreview, setPhotoPreview] = useState<string | null>(employee.avatar || null);
-  const [ktpPreview, setKtpPreview] = useState<string | null>(employee.ktpPhoto || null);
-  const [simPreview, setSimPreview] = useState<string | null>(employee.simPhoto || null);
-  const [sioPreview, setSioPreview] = useState<string | null>(employee.sioPhoto || null);
-  const [kkPreview, setKkPreview] = useState<string | null>(employee.kartuKeluargaPhoto || null);
-  const [bankBookPreview, setBankBookPreview] = useState<string | null>(employee.bankBookPhoto || null);
-  const [bpjsStatus, setBpjsStatus] = useState<string | undefined>(employee.bpjsStatus);
-  const [canGeneratePayslip, setCanGeneratePayslip] = useState(true);
-  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>([]);
-  const [positionToAdd, setPositionToAdd] = useState('');
-  const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
-  
-  const filteredPositions = useMemo(() => {
-    if (!siteLocation) return positions.filter(p => !p.projectName); // Only general if no site
-    return positions.filter(p => !p.projectName || p.projectName === siteLocation);
-  }, [positions, siteLocation]);
-  
-  const handleSiteChange = (value: string) => {
-    setSiteLocation(value);
-    // Reset selected positions if they are not valid for the new site
-    const validPositions = filteredPositions.map(p => p.name);
-    setSelectedPositions(prev => prev.filter(pos => validPositions.includes(pos.name)));
-    setPositionToAdd('');
-  };
-
-
   useEffect(() => {
     if (accountType === 'pribadi') {
         setAccountHolderName(employeeName);
     }
   }, [accountType, employeeName]);
-
+  
+  const handleSiteChange = (value: string) => {
+    const siteName = sites.find(s => s.id === value)?.name || '';
+    setSiteLocation(siteName);
+    // Reset selected positions if they are not valid for the new site
+    setSelectedPositions(prev => prev.filter(pos => {
+        const positionDetails = positions.find(p => p.name === pos.name);
+        return !positionDetails?.projectName || positionDetails.projectName === siteName;
+    }));
+    setPositionToAdd('');
+  };
 
   const addPosition = () => {
     const position = filteredPositions.find(p => p.name === positionToAdd);
@@ -208,7 +178,6 @@ export default function EditEmployeePageClient({ employee, departments, position
   const removePosition = (positionId: string) => {
       setSelectedPositions(selectedPositions.filter(p => p.id !== positionId));
   };
-
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -265,6 +234,9 @@ export default function EditEmployeePageClient({ employee, departments, position
     delete data.bankBookPhoto;
     delete data.positionToAdd;
     delete data.reportsTo;
+    
+    // Convert siteLocation (which is a name) back to an id if needed, or handle it server side.
+    // For now, assume the name is sufficient.
 
     const employeeData: Partial<Employee> = {
         ...data,
@@ -383,7 +355,17 @@ export default function EditEmployeePageClient({ employee, departments, position
               </div>
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth">Tanggal Lahir</Label>
-                <DatePicker date={dateOfBirth} setDate={setDateOfBirth} showYearDropdown />
+                <Popover>
+                  <PopoverTrigger asChild>
+                      <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dateOfBirth && 'text-muted-foreground')}>
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {dateOfBirth ? format(dateOfBirth, 'PPP') : <span>Pick a date</span>}
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                      <Calendar mode="single" selected={dateOfBirth} onSelect={setDateOfBirth} initialFocus captionLayout="dropdown-buttons" fromYear={1960} toYear={new Date().getFullYear()} />
+                  </PopoverContent>
+                </Popover>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="gender">Jenis Kelamin</Label>
@@ -481,9 +463,9 @@ export default function EditEmployeePageClient({ employee, departments, position
                                             </CommandItem>
                                         ))}
                                 </CommandGroup>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
                 </Popover>
               </div>
 
@@ -599,7 +581,7 @@ export default function EditEmployeePageClient({ employee, departments, position
               
                 <div className="space-y-2">
                 <Label htmlFor="siteLocation">Lokasi/Site</Label>
-                <Select name="siteLocation" value={siteLocation} onValueChange={handleSiteChange}>
+                <Select name="siteLocation" value={siteLocation} onValueChange={(val) => handleSiteChange(val)}>
                   <SelectTrigger id="siteLocation-select">
                     <SelectValue placeholder="Select site" />
                   </SelectTrigger>
@@ -663,7 +645,17 @@ export default function EditEmployeePageClient({ employee, departments, position
               </div>
                <div className="space-y-2">
                 <Label htmlFor="messEntryDate">Tanggal Masuk Mes</Label>
-                <DatePicker date={messEntryDate} setDate={setMessEntryDate} />
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !messEntryDate && 'text-muted-foreground')}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {messEntryDate ? format(messEntryDate, 'PPP') : <span>Pick a date</span>}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <Calendar mode="single" selected={messEntryDate} onSelect={setMessEntryDate} initialFocus />
+                    </PopoverContent>
+                </Popover>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="department">Departemen</Label>
@@ -681,7 +673,17 @@ export default function EditEmployeePageClient({ employee, departments, position
 
                <div className="space-y-2">
                 <Label htmlFor="contractStartDate">Tanggal Awal Kontrak</Label>
-                <DatePicker date={contractStartDate} setDate={setContractStartDate} />
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !contractStartDate && 'text-muted-foreground')}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {contractStartDate ? format(contractStartDate, 'PPP') : <span>Pick a date</span>}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <Calendar mode="single" selected={contractStartDate} onSelect={setContractStartDate} initialFocus />
+                    </PopoverContent>
+                </Popover>
               </div>
 
               <div className="space-y-2">
