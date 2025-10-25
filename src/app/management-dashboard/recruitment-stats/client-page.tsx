@@ -4,6 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { Candidate } from '@/lib/types';
 import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval } from 'date-fns';
@@ -25,7 +26,13 @@ const getStatusVariant = (status: Candidate['status']) => {
   }
 };
 
-export default function RecruitmentStatsClientPage({ initialCandidates }: { initialCandidates: Candidate[] }) {
+export default function RecruitmentStatsClientPage({ 
+    initialCandidates,
+    recruiterStats
+}: { 
+    initialCandidates: Candidate[];
+    recruiterStats: { name: string; count: number }[];
+}) {
   const [filter, setFilter] = useState<FilterType>('today');
   const [isClient, setIsClient] = useState(false);
 
@@ -99,6 +106,41 @@ export default function RecruitmentStatsClientPage({ initialCandidates }: { init
           </CardContent>
         </Card>
       </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle>Progres Perekrut</CardTitle>
+          <CardDescription>Total kandidat yang diinput oleh masing-masing perekrut.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-40">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama Perekrut</TableHead>
+                  <TableHead className="text-right">Total Input</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recruiterStats.length > 0 ? (
+                  recruiterStats.map(recruiter => (
+                    <TableRow key={recruiter.name}>
+                      <TableCell className="font-medium">{recruiter.name}</TableCell>
+                      <TableCell className="text-right">{recruiter.count}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={2} className="h-24 text-center">
+                      Belum ada data kandidat.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </CardContent>
+      </Card>
       
       <Card>
         <CardHeader>
