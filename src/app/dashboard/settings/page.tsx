@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book } from 'lucide-react';
+import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit } from 'lucide-react';
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -94,6 +94,7 @@ const allMenus = [
   { id: 'fuel-requests', label: "Pengajuan BBM" },
   { id: 'koperasi-limit', label: "Limit Koperasi" },
   { id: 'reports', label: "Penilaian Kinerja" },
+  { id: 'team-review', href: "/dashboard/performance/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
   { id: 'koperasi-items', label: "Barang Koperasi" },
   { id: 'koperasi-orders', label: "Pesanan Koperasi" },
   { id: 'vehicles', label: 'Kendaraan' },
@@ -640,3 +641,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    

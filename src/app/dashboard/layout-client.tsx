@@ -58,6 +58,7 @@ import {
   UserSearch,
   UserSquare2,
   FileClock,
+  ClipboardEdit
 } from "lucide-react";
 import type { AppSettings, User, Role, MenuOrderItem } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -102,6 +103,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   
   // Penilaian Kinerja
   { id: 'reports', href: "/dashboard/reports", icon: ClipboardCheck, label: "Penilaian Kinerja" },
+  { id: 'team-review', href: "/dashboard/performance/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
 
   // Koperasi
   { id: 'koperasi-items', href: "/dashboard/koperasi/items", icon: Store, label: "Barang Koperasi" },
@@ -158,6 +160,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'fuel-requests' },
     { id: 'koperasi-limit' },
     { id: 'reports' },
+    { id: 'team-review' },
     { id: 'koperasi-items' },
     { id: 'koperasi-orders' },
     { id: 'vehicles' },
@@ -337,3 +340,5 @@ export default function DashboardClientLayout({
     </SidebarProvider>
   );
 }
+
+    
