@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo, useTransition } from 'react';
@@ -282,32 +283,32 @@ export default function EditEmployeePageClient({ employee, departments, position
       }, [date]);
 
     return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant={'outline'}
-          className={cn(
-            'w-full justify-start text-left font-normal',
-            !initialDate && 'text-muted-foreground'
-          )}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {initialDate ? format(initialDate, 'PPP') : <span>Pick a date</span>}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
-        <Calendar 
-            mode="single" 
-            selected={initialDate} 
-            onSelect={setDate} 
-            initialFocus 
-            captionLayout={showYearDropdown ? "dropdown-buttons" : "buttons"}
-            fromYear={showYearDropdown ? 1960 : undefined}
-            toYear={showYearDropdown ? new Date().getFullYear() : undefined}
-        />
-      </PopoverContent>
-    </Popover>
-  )
+        <Popover>
+        <PopoverTrigger asChild>
+            <Button
+            variant={'outline'}
+            className={cn(
+                'w-full justify-start text-left font-normal',
+                !initialDate && 'text-muted-foreground'
+            )}
+            >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {initialDate ? format(initialDate, 'PPP') : <span>Pick a date</span>}
+            </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0">
+            <Calendar 
+                mode="single" 
+                selected={initialDate} 
+                onSelect={setDate} 
+                initialFocus 
+                captionLayout={showYearDropdown ? "dropdown-buttons" : "buttons"}
+                fromYear={showYearDropdown ? 1960 : undefined}
+                toYear={showYearDropdown ? new Date().getFullYear() : undefined}
+            />
+        </PopoverContent>
+        </Popover>
+    );
 };
 
   const FileInput = ({

@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -182,38 +181,38 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                       <Badge variant="outline">{emp.siteLocation || 'N/A'}</Badge>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
-                      <Button variant="outline" size="sm" asChild>
-                          <Link href={`/dashboard/employees/${emp.id}/edit`}>
-                              <Pencil className="mr-2 h-4 w-4" /> Edit
-                          </Link>
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm" disabled={loading === emp.id}>
-                              {loading === emp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Tolak Registrasi?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Aksi ini akan menghapus data registrasi karyawan secara permanen. Anda yakin?
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Batal</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleReject(emp.id)}>
-                              Ya, Tolak & Hapus
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      {user.role !== 'Admin Proyek' && (
-                        <Button onClick={() => handleApprove(emp.id)} size="sm" disabled={loading === emp.id}>
-                            {loading === emp.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}
-                            Setujui
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/dashboard/employees/${emp.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </Link>
                         </Button>
-                      )}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm" disabled={loading === emp.id}>
+                                {loading === emp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Tolak Registrasi?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Aksi ini akan menghapus data registrasi karyawan secara permanen. Anda yakin?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleReject(emp.id)}>
+                                Ya, Tolak & Hapus
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                        {(user.role === 'HR' || user.role === 'Administrator') && (
+                            <Button onClick={() => handleApprove(emp.id)} size="sm" disabled={loading === emp.id}>
+                                {loading === emp.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}
+                                Setujui
+                            </Button>
+                        )}
                     </TableCell>
                   </TableRow>
                 ))
