@@ -44,6 +44,42 @@ type SelectedPosition = {
     name: string;
 };
 
+const DatePicker = ({
+    date,
+    setDate,
+    showYearDropdown = false
+  }: {
+    date: Date | undefined;
+    setDate: (date: Date | undefined) => void;
+    showYearDropdown?: boolean;
+  }) => (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant={'outline'}
+          className={cn(
+            'w-full justify-start text-left font-normal',
+            !date && 'text-muted-foreground'
+          )}
+        >
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {date ? format(date, 'PPP') : <span>Pilih tanggal</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0">
+        <Calendar 
+            mode="single" 
+            selected={date} 
+            onSelect={setDate} 
+            initialFocus 
+            captionLayout={showYearDropdown ? "dropdown-buttons" : "buttons"}
+            fromYear={showYearDropdown ? 1960 : undefined}
+            toYear={showYearDropdown ? new Date().getFullYear() : undefined}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+
 export default function NewEmployeePageClient({
   user,
   departments,
@@ -205,41 +241,6 @@ export default function NewEmployeePageClient({
     }
   };
 
-  const DatePicker = ({
-    date,
-    setDate,
-    showYearDropdown = false
-  }: {
-    date: Date | undefined;
-    setDate: (date: Date | undefined) => void;
-    showYearDropdown?: boolean;
-  }) => (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant={'outline'}
-          className={cn(
-            'w-full justify-start text-left font-normal',
-            !date && 'text-muted-foreground'
-          )}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, 'PPP') : <span>Pilih tanggal</span>}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
-        <Calendar 
-            mode="single" 
-            selected={date} 
-            onSelect={setDate} 
-            initialFocus 
-            captionLayout={showYearDropdown ? "dropdown-buttons" : "buttons"}
-            fromYear={showYearDropdown ? 1960 : undefined}
-            toYear={showYearDropdown ? new Date().getFullYear() : undefined}
-        />
-      </PopoverContent>
-    </Popover>
-  );
 
   const FileInput = ({
     id,
