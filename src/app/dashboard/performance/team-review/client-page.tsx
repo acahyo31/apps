@@ -14,6 +14,7 @@ import { submitPerformanceReview } from '@/actions/performance';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
+import { format, subMonths } from 'date-fns';
 
 const getPerformanceSummary = (score: number) => {
   if (score >= 9) return { level: 'Memuaskan', description: 'Kinerja luar biasa, jauh melampaui ekspektasi.' };
@@ -34,7 +35,11 @@ export default function TeamReviewClientPage({
   existingReviews: PerformanceReview[];
 }) {
   const [selectedMemberId, setSelectedMemberId] = useState('');
-  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
+  
+  const thisMonthPeriod = format(new Date(), 'yyyy-MM');
+  const lastMonthPeriod = format(subMonths(new Date(), 1), 'yyyy-MM');
+  const [period, setPeriod] = useState(thisMonthPeriod);
+
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comments, setComments] = useState('');
   const [isPending, startTransition] = useTransition();
@@ -52,7 +57,6 @@ export default function TeamReviewClientPage({
   }, [kpiDefinitions, reviewer.reviewerRole]);
 
 
-  // Find existing review when member or period changes
   useEffect(() => {
     if (selectedMemberId && period) {
         const reviewForPeriod = existingReviews.find(r => 
@@ -63,7 +67,7 @@ export default function TeamReviewClientPage({
         
         if (reviewForPeriod) {
             setCurrentReview(reviewForPeriod);
-            setScores(reviewForPeriod.scores);
+            setScores(reviewForPeriod.scores || {});
             setComments(reviewForPeriod.comments || '');
         } else {
             setCurrentReview(null);
@@ -82,12 +86,12 @@ export default function TeamReviewClientPage({
   }, [selectedMemberId, period, reviewer.id, relevantKpis, existingReviews]);
 
   const handleScoreChange = (kpiId: string, value: string) => {
-    const numValue = parseInt(value, 10);
-    if (isNaN(numValue) || numValue < 1) {
-        setScores(prev => ({ ...prev, [kpiId]: 1 }));
-        return;
+    let numValue = parseInt(value, 10);
+    if (isNaN(numValue)) {
+        numValue = 0;
     }
-    const score = Math.min(10, numValue); // Clamp value between 1 and 10
+    // Clamp value between 1 and 10
+    const score = Math.max(1, Math.min(10, numValue));
     setScores(prev => ({ ...prev, [kpiId]: score }));
   };
 
@@ -97,12 +101,11 @@ export default function TeamReviewClientPage({
       return;
     }
     
-    if (relevantKpis.some(kpi => scores[kpi.id] === undefined)) {
+    if (relevantKpis.some(kpi => !scores[kpi.id])) {
         toast({ variant: 'destructive', title: 'Error', description: 'Mohon berikan nilai untuk semua KPI yang relevan.' });
         return;
     }
     
-    // We only calculate overall score based on the KPIs this role is responsible for.
     const totalWeight = relevantKpis.reduce((sum, kpi) => sum + kpi.weight, 0);
     const overallScoreForThisReview = relevantKpis.reduce((sum, kpi) => {
         return sum + ((scores[kpi.id] || 0) * kpi.weight);
@@ -122,7 +125,6 @@ export default function TeamReviewClientPage({
         });
 
         toast({ title: 'Sukses!', description: 'Penilaian kinerja berhasil dikirim.' });
-        // Don't reset the form, just refresh to get latest data
         router.refresh();
 
       } catch (error) {
@@ -144,7 +146,13 @@ export default function TeamReviewClientPage({
           <CardContent className="space-y-4">
              <div className="space-y-2">
               <Label>Periode Penilaian</Label>
-              <Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
+               <Select value={period} onValueChange={setPeriod}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value={thisMonthPeriod}>Periode Ini ({format(new Date(), 'MMMM yyyy')})</SelectItem>
+                      <SelectItem value={lastMonthPeriod}>Periode Lalu ({format(subMonths(new Date(), 1), 'MMMM yyyy')})</SelectItem>
+                  </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Pilih Anggota Tim</Label>
@@ -178,7 +186,7 @@ export default function TeamReviewClientPage({
               <CardDescription>Jabatan: {selectedMember.positions?.join(', ')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-8">
-              {relevantKpis.map(kpi => (
+              {relevantKpis.length > 0 ? relevantKpis.map(kpi => (
                 <div key={kpi.id} className="space-y-3">
                   <div className="flex justify-between items-center">
                     <div>
@@ -196,7 +204,9 @@ export default function TeamReviewClientPage({
                     />
                   </div>
                 </div>
-              ))}
+              )) : (
+                <p className="text-sm text-muted-foreground text-center py-4">Tidak ada indikator penilaian yang relevan untuk peran Anda.</p>
+              )}
                <div className="space-y-2">
                  <Label htmlFor="comments">Komentar & Catatan</Label>
                 <Textarea id="comments" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Berikan feedback konstruktif..." />

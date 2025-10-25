@@ -23,12 +23,13 @@ export default async function TeamReviewPage() {
 
   // HR and Direksi can review all employees
   if (user.reviewerRole === 'HR' || user.reviewerRole === 'Direksi') {
-    teamMembers = allEmployees.filter(emp => emp.id !== user.id);
+    teamMembers = allEmployees.filter(emp => emp.id !== user.id && emp.employeeStatus === 'active');
   } else {
     // Team Leaders and Managers review their direct reports
-    teamMembers = allEmployees.filter(emp => emp.reportsTo === user.id);
+    teamMembers = allEmployees.filter(emp => emp.reportsTo === user.id && emp.employeeStatus === 'active');
   }
   
+  // Pre-fetch all reviews for the team members to check for existing submissions
   const allReviewsPromises = teamMembers.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
   const allReviews = allReviewsArrays.flat();
