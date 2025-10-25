@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths } from 'date-fns';
-import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -66,7 +66,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const user = useUser();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>();
   const [messEntryDate, setMessEntryDate] = useState<Date | undefined>();
@@ -80,11 +80,11 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [siteLocation, setSiteLocation] = useState(employee.siteLocation || '');
   
   useEffect(() => {
-    const fetchEmps = async () => {
-        const emps = await getEmployees();
-        setAllEmployees(emps);
+    const fetchUsers = async () => {
+        const usersData = await getUsers();
+        setAllUsers(usersData);
     };
-    fetchEmps();
+    fetchUsers();
 
     const dob = parseDate(employee.dateOfBirth);
     const med = parseDate(employee.messEntryDate);
@@ -230,7 +230,7 @@ export default function EditEmployeePageClient({ employee, departments, position
 
     const employeeData: Partial<Employee> = {
         ...data,
-        reportsTo: reportsTo === '_none_' ? undefined : reportsTo,
+        reportsTo: reportsTo,
         dateOfBirth: dateOfBirth,
         messEntryDate: messEntryDate,
         contractStartDate: contractStartDate,
@@ -439,13 +439,16 @@ export default function EditEmployeePageClient({ employee, departments, position
                 <Label htmlFor="emergencyContactNumber">Nomor Kontak Darurat</Label>
                 <Input id="emergencyContactNumber" name="emergencyContactNumber" placeholder="e.g. 08123456789" defaultValue={employee.emergencyContactNumber ?? ''} />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="reportsTo">Atasan Langsung (Melapor ke)</Label>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="reportsTo" className="flex items-center gap-2">
+                  <UserIcon className="h-4 w-4" />
+                  Atasan Langsung (Untuk Penilaian Kinerja)
+                </Label>
                 <Popover>
                     <PopoverTrigger asChild>
                         <Button variant="outline" role="combobox" className="w-full justify-between">
                             {reportsTo
-                                ? allEmployees.find((e) => e.id === reportsTo)?.name
+                                ? allUsers.find((u) => u.id === reportsTo)?.name
                                 : "Pilih atasan..."}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
@@ -463,22 +466,22 @@ export default function EditEmployeePageClient({ employee, departments, position
                                         }}
                                     >
                                         <Check className={cn("mr-2 h-4 w-4", !reportsTo ? "opacity-100" : "opacity-0")} />
-                                        Tidak ada
+                                        Tidak ada atasan
                                     </CommandItem>
-                                    {allEmployees
-                                        .filter((e) => e.id !== employee.id)
-                                        .map((e) => (
+                                    {allUsers
+                                        .filter((u) => u.id !== employee.id)
+                                        .map((u) => (
                                             <CommandItem
-                                                key={e.id}
-                                                value={`${e.name} ${e.nik}`}
+                                                key={u.id}
+                                                value={`${u.name} ${u.role}`}
                                                 onSelect={() => {
-                                                    setReportsTo(e.id);
+                                                    setReportsTo(u.id);
                                                 }}
                                             >
-                                                <Check className={cn("mr-2 h-4 w-4", reportsTo === e.id ? "opacity-100" : "opacity-0")} />
+                                                <Check className={cn("mr-2 h-4 w-4", reportsTo === u.id ? "opacity-100" : "opacity-0")} />
                                                 <div className="flex flex-col">
-                                                    <span>{e.name}</span>
-                                                    <span className="text-xs text-muted-foreground">{e.position}</span>
+                                                    <span>{u.name}</span>
+                                                    <span className="text-xs text-muted-foreground">{u.role}</span>
                                                 </div>
                                             </CommandItem>
                                         ))}
@@ -755,5 +758,3 @@ export default function EditEmployeePageClient({ employee, departments, position
     </div>
   );
 }
-
-    

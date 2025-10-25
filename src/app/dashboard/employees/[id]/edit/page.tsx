@@ -1,10 +1,12 @@
+
 import { notFound } from 'next/navigation';
 import type { Employee } from '@/lib/types';
 import EditEmployeePageClient from './client-page';
-import { getEmployee } from '@/actions/employees';
+import { getEmployee, getEmployees } from '@/actions/employees';
 import { getDepartments } from '@/actions/departments';
 import { getPositions } from '@/actions/positions';
 import { getSites } from '@/actions/sites';
+import { getUsers } from '@/actions/users';
 
 
 export default async function EditEmployeePage({ params }: { params: { id: string } }) {

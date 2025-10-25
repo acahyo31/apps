@@ -4,7 +4,7 @@
 
 import { createHash } from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where } from 'firebase/firestore';
 import type { User } from '@/lib/types';
 import { users as staticUsers } from '@/lib/data';
 
@@ -122,9 +122,34 @@ export async function updateUser(id: string, user: Partial<User>): Promise<void>
   if (user.role !== 'Admin Absensi') {
     userData.positionName = null;
   }
+  
+  // Ensure reportsTo is either a string or deleted (if undefined)
+  if (user.reportsTo === undefined) {
+    userData.reportsTo = null;
+  }
 
   await updateDoc(docRef, userData);
 }
+
+// New function to update team structure
+export async function updateTeamStructure(leaderId: string, memberPosition: string): Promise<void> {
+  const employeesRef = collection(db, 'employees');
+  const q = query(employeesRef, where('positions', 'array-contains', memberPosition));
+  const querySnapshot = await getDocs(q);
+
+  if (querySnapshot.empty) {
+    throw new Error('No employees found with the specified position.');
+  }
+
+  const batch = writeBatch(db);
+  querySnapshot.forEach((employeeDoc) => {
+    const docRef = doc(db, 'employees', employeeDoc.id);
+    batch.update(docRef, { reportsTo: leaderId });
+  });
+
+  await batch.commit();
+}
+
 
 // Delete a user
 export async function deleteUser(id: string): Promise<void> {
