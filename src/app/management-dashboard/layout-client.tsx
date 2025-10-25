@@ -29,12 +29,27 @@ import {
 } from "lucide-react";
 import type { AppSettings, User, Role } from "@/lib/types";
 import { logout } from "@/actions/auth";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const getNavItems = (lang: 'id' | 'en') => [
   { id: 'dashboard', href: "/management-dashboard", icon: LayoutDashboard, label: "Dasbor", exact: true },
-  { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Buku Catatan Kerja" },
+  { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Catatan Kerja" },
   { id: 'team-review', href: "/management-dashboard/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
 ];
+
+const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
+  <Link href={href} className={cn(
+    "flex flex-col items-center justify-center gap-1 w-full h-full p-2 transition-colors duration-200",
+    isActive ? "text-primary" : "text-muted-foreground hover:text-primary"
+  )}>
+    <div className={cn("flex items-center justify-center w-12 h-8 rounded-full transition-all duration-300", isActive && "bg-primary text-primary-foreground h-12")}>
+        <Icon className="h-6 w-6" />
+    </div>
+    <span className="text-xs font-medium">{label}</span>
+  </Link>
+);
+
 
 export default function ManagementClientLayout({
   children,
@@ -72,6 +87,7 @@ export default function ManagementClientLayout({
 
   return (
     <SidebarProvider>
+      {/* --- Desktop Sidebar --- */}
       <Sidebar>
         <SidebarHeader>
           <Link href="/management-dashboard" className="flex items-center gap-2">
@@ -124,17 +140,40 @@ export default function ManagementClientLayout({
             </SidebarMenuButton>
         </SidebarFooter>
       </Sidebar>
+
       <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
-          <SidebarTrigger className="flex md:hidden" />
-          <div className="flex-1">
+        <header className="flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sticky top-0 z-10 md:relative">
+          <div className="flex items-center gap-2">
+            <Avatar className="h-8 w-8 rounded-full md:hidden">
+              <AvatarImage src={user.avatar} alt={user.name} />
+              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+            </Avatar>
              <h1 className="text-lg font-semibold">
                 {activeLabel}
             </h1>
           </div>
+          <div className="flex-1" />
+           <Button onClick={handleLogout} variant="ghost" size="icon" className="md:hidden">
+            <LogOut className="h-5 w-5" />
+           </Button>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 pb-24 md:pb-6">{children}</main>
       </SidebarInset>
+      
+      {/* --- Mobile Bottom Navigation --- */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-background border-t border-border shadow-t-lg z-50">
+        <div className="flex justify-around items-center h-full">
+          {navItems.map(item => (
+            <BottomNavItem
+              key={item.id}
+              href={item.href}
+              icon={item.icon}
+              label={item.label}
+              isActive={item.exact ? pathname === item.href : pathname.startsWith(item.href)}
+            />
+          ))}
+        </div>
+      </div>
     </SidebarProvider>
   );
 }
