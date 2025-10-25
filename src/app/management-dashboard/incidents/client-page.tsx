@@ -6,10 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import type { HseRecord, ViolationRecord } from '@/lib/types';
+import type { HseRecord, ViolationRecord, Employee } from '@/lib/types';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertTriangle, FileWarning } from 'lucide-react';
+import QuickIncidentViolationSearch from './quick-incident-violation-search';
+
 
 const formatCurrency = (amount: number | undefined | null) => {
   if (amount === undefined || amount === null) return 'N/A';
@@ -33,9 +35,11 @@ const getViolationStatusVariant = (status: ViolationRecord['status']): 'default'
 export default function IncidentsViolationsClientPage({
   initialIncidents,
   initialViolations,
+  allEmployees,
 }: {
   initialIncidents: HseRecord[];
   initialViolations: ViolationRecord[];
+  allEmployees: Employee[];
 }) {
   const [isClient, setIsClient] = useState(false);
   useEffect(() => { setIsClient(true) }, []);
@@ -64,6 +68,12 @@ export default function IncidentsViolationsClientPage({
           </CardContent>
         </Card>
       </div>
+
+      <QuickIncidentViolationSearch 
+        employees={allEmployees} 
+        incidents={initialIncidents} 
+        violations={initialViolations} 
+      />
 
       <Tabs defaultValue="incidents">
         <TabsList className="grid w-full grid-cols-2">
