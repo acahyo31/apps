@@ -146,7 +146,7 @@ export default function ReviewerAccessClientPage({
           <CardHeader>
             <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
             <CardDescription>
-              Tentukan Atasan (Team Leader/Manager/Direksi/HR) dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
+              Tentukan Atasan (Manager/Direksi/HR/Team Leader) dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -268,7 +268,7 @@ export default function ReviewerAccessClientPage({
               initialTeams.map(({ leader, members }) => (
                 <AccordionItem value={leader.id} key={leader.id}>
                     <div className="flex items-center border-b">
-                        <AccordionTrigger className="flex-1 py-3">
+                        <AccordionTrigger className="flex-1 py-3 hover:no-underline">
                             <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
                                 <AvatarImage src={leader.avatar} alt={leader.name} />
