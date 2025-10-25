@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 export default function ManagementDashboardClient({ projectStats }: { projectStats: ProjectStats[] }) {
   const [selectedProject, setSelectedProject] = useState<ProjectStats | null>(null);
