@@ -65,6 +65,7 @@ import { logout } from "@/actions/auth";
 
 const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'dashboard', href: "/dashboard", icon: LayoutDashboard, label: lang === 'id' ? "Dasbor" : "Dashboard", exact: true },
+  { id: 'operational-dashboard', href: "/dashboard", icon: Truck, label: "Dasbor Operasional", exact: true },
   { id: 'recruitment-dashboard', href: "/dashboard/recruitment", icon: UserPlus, label: "Dasbor Rekrutmen" },
   { id: 'finance-dashboard', href: "/dashboard/finance-dashboard", icon: Landmark, label: "Dasbor Keuangan" },
   { id: 'hse-dashboard', href: "/dashboard/hse", icon: ShieldCheck, label: "Dasbor HSE" },
@@ -129,6 +130,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
 
 const staticMenuOrder: MenuOrderItem[] = [
     { id: 'dashboard' },
+    { id: 'operational-dashboard' },
     { id: 'recruitment-dashboard' },
     { id: 'finance-dashboard' },
     { id: 'hse-dashboard' },
@@ -226,6 +228,9 @@ export default function DashboardClientLayout({
         }
         if (role.name === 'Finance') {
             accessibleMenus.add('finance-dashboard');
+        }
+        if (role.name === 'Staf Operasional') {
+            accessibleMenus.add('operational-dashboard');
         }
         if (role.name === 'HSE') {
             accessibleMenus.add('hse-dashboard');

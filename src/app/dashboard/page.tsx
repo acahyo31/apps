@@ -33,6 +33,7 @@ import HseDashboard from './hse-dashboard';
 import DisciplinaryDashboard from './disciplinary-dashboard';
 import QuickEmployeeSearch from './quick-employee-search';
 import RecruitmentDashboard from './recruitment-dashboard';
+import OperationalDashboard from './operational-dashboard';
 
 async function getDashboardData(user: any) {
     const siteIdsForFilter = (user.role === 'HR' || user.role === 'Administrator') ? undefined : user.siteIds;
@@ -160,6 +161,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     const user = await getAdminSession();
     if (!user) {
         redirect('/');
+    }
+
+    if (user.role === 'Staf Operasional') {
+        return <OperationalDashboard user={user} />;
     }
 
     if (user.role === 'HSE') {

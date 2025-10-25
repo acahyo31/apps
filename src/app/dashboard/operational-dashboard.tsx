@@ -1,0 +1,154 @@
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { User, Vehicle, P2hReport, FuelRequest } from "@/lib/types";
+import { Truck, Fuel, GitPullRequest, Wrench } from "lucide-react";
+import { format } from 'date-fns';
+import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { getVehicles } from "@/actions/vehicles";
+import { getAllFuelRequests } from "@/actions/fuel";
+import { getP2hReports, getUnitConditionReports } from "@/actions/driver";
+
+async function getDashboardData() {
+    const [vehicles, fuelRequests, p2hReports, unitConditionReports] = await Promise.all([
+        getVehicles(),
+        getAllFuelRequests(),
+        getP2hReports(),
+        getUnitConditionReports(),
+    ]);
+
+    const pendingFuelRequests = fuelRequests.filter(req => req.status === 'Pending');
+
+    return {
+        vehicles,
+        pendingFuelRequests: pendingFuelRequests.slice(0, 5),
+        recentP2hReports: p2hReports.slice(0, 5),
+        recentConditionReports: unitConditionReports.slice(0, 5),
+        vehicleCount: vehicles.length,
+        pendingFuelCount: pendingFuelRequests.length,
+    };
+}
+
+const formatCurrency = (amount?: number) => {
+    if (amount === undefined) return 'N/A';
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(amount);
+};
+
+
+export default async function OperationalDashboard({ user }: { user: User }) {
+    const data = await getDashboardData();
+    
+    return (
+        <div className="space-y-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Kendaraan</CardTitle>
+                        <Truck className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{data.vehicleCount}</div>
+                        <p className="text-xs text-muted-foreground">Total kendaraan operasional terdaftar.</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Pengajuan BBM Pending</CardTitle>
+                        <Fuel className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{data.pendingFuelCount}</div>
+                        <p className="text-xs text-muted-foreground">Pengajuan yang membutuhkan verifikasi.</p>
+                    </CardContent>
+                </Card>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><GitPullRequest /> Pengajuan BBM Menunggu Persetujuan</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Tanggal</TableHead>
+                                <TableHead>Driver</TableHead>
+                                <TableHead>Unit</TableHead>
+                                <TableHead>Jumlah</TableHead>
+                                <TableHead className="text-right">Aksi</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.pendingFuelRequests.length > 0 ? (
+                                data.pendingFuelRequests.map((req) => (
+                                <TableRow key={req.id}>
+                                    <TableCell>{format(new Date(req.requestDate), 'dd MMM yyyy')}</TableCell>
+                                    <TableCell>{req.driverName}</TableCell>
+                                    <TableCell>{req.vehicleId}</TableCell>
+                                    <TableCell>{req.liters} L ({req.fuelType})</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button asChild variant="outline" size="sm">
+                                            <Link href="/dashboard/fuel-requests">Lihat</Link>
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        Tidak ada pengajuan BBM yang menunggu.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                 <Card>
+                    <CardHeader><CardTitle>Laporan P2H Terbaru</CardTitle></CardHeader>
+                    <CardContent>
+                         <Table>
+                            <TableHeader><TableRow><TableHead>Tanggal</TableHead><TableHead>Driver</TableHead><TableHead>Unit</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {data.recentP2hReports.map(report => (
+                                    <TableRow key={report.id}>
+                                        <TableCell>{format(new Date(report.timestamp as any), 'dd/MM, HH:mm')}</TableCell>
+                                        <TableCell>{report.driverName}</TableCell>
+                                        <TableCell>{report.unitId}</TableCell>
+                                    </TableRow>
+                                ))}
+                                {data.recentP2hReports.length === 0 && (
+                                     <TableRow><TableCell colSpan={3} className="h-24 text-center">Tidak ada laporan P2H baru.</TableCell></TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                 </Card>
+                 <Card>
+                    <CardHeader><CardTitle className="flex items-center gap-2"><Wrench /> Laporan Kondisi Unit Terbaru</CardTitle></CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader><TableRow><TableHead>Tanggal</TableHead><TableHead>Driver</TableHead><TableHead>Unit</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {data.recentConditionReports.map(report => (
+                                    <TableRow key={report.id}>
+                                        <TableCell>{format(new Date(report.timestamp as any), 'dd/MM, HH:mm')}</TableCell>
+                                        <TableCell>{report.driverName}</TableCell>
+                                        <TableCell>{report.unitId}</TableCell>
+                                    </TableRow>
+                                ))}
+                                {data.recentConditionReports.length === 0 && (
+                                     <TableRow><TableCell colSpan={3} className="h-24 text-center">Tidak ada laporan kondisi unit baru.</TableCell></TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                 </Card>
+            </div>
+        </div>
+    )
+}

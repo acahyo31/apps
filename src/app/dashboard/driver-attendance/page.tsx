@@ -1,4 +1,5 @@
 
+
 import { getAllDriverAttendance } from '@/actions/driver';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
@@ -7,7 +8,7 @@ import type { DriverAttendance } from '@/lib/types';
 
 export default async function DriverAttendanceRecapPage() {
   const user = await getAdminSession();
-  if (!user || (user.role !== 'Administrator' && user.role !== 'HR')) {
+  if (!user || !['Administrator', 'HR', 'Staf Operasional'].includes(user.role)) {
     redirect('/dashboard');
   }
 

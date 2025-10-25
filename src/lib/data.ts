@@ -164,6 +164,7 @@ export const roles: Role[] = [
     { id: '10', name: 'Disipliner', description: 'Manages employee disciplinary actions', accessibleMenus: ['violations', 'separations', 'disciplinary-dashboard', 'hse-fines'] },
     { id: '11', name: 'Rekrutmen', description: 'Manages employee recruitment and registration', accessibleMenus: [] },
     { id: '12', name: 'Staf GA', description: 'Manages BPJS, ID Card, and SIMPER data', accessibleMenus: ['bpjs-id-simper'] },
+    { id: '13', name: 'Staf Operasional', description: 'Manages driver activities and operational vehicles', accessibleMenus: ['operational-dashboard', 'vehicles', 'driver-attendance', 'fuel-requests'] },
 ];
 
 

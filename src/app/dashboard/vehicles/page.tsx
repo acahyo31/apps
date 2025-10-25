@@ -10,7 +10,7 @@ import type { P2hReport, UnitConditionReport } from '@/lib/types';
 
 export default async function VehiclesPage() {
     const user = await getAdminSession();
-    if (!user || (user.role !== 'Administrator' && user.role !== 'Purchasing' && user.role !== 'HSE')) {
+    if (!user || !['Administrator', 'Purchasing', 'HSE', 'Staf Operasional'].includes(user.role)) {
         // Example authorization, adjust roles as needed
         redirect('/dashboard');
     }

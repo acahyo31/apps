@@ -1,4 +1,5 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import FuelRequestsClientPage from './client-page';
@@ -8,7 +9,7 @@ import { getVehicles } from '@/actions/vehicles';
 
 export default async function FuelRequestsPage() {
   const user = await getAdminSession();
-  if (!user || (user.role !== 'Purchasing' && user.role !== 'Finance' && user.role !== 'Administrator')) {
+  if (!user || !['Purchasing', 'Finance', 'Administrator', 'Staf Operasional'].includes(user.role)) {
     redirect('/dashboard');
   }
 
