@@ -1,23 +1,24 @@
 
-
 import { getEmployees } from '@/actions/employees';
 import ReviewEmployeesClientPage from './client-page';
-import type { EmployeeWithPosition, Position } from '@/lib/types';
+import type { EmployeeWithPosition, Position, Site } from '@/lib/types';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
-import { getSites } from '@/actions/sites';
+import { getSites, getSitesByIds } from '@/actions/sites';
 import { getPositions } from '@/actions/positions';
 import { getLeaveRequestsByEmployeeId } from '@/actions/leave';
 
 export default async function ReviewEmployeesPage() {
   const user = await getAdminSession();
-  if (!user || !['Administrator', 'HR'].includes(user.role)) {
+  if (!user || !['Administrator', 'HR', 'Admin Proyek'].includes(user.role)) {
     redirect('/dashboard');
   }
 
-  const [allEmployees, sites, allPositions] = await Promise.all([
-    getEmployees(),
-    getSites(),
+  const siteIdsForFilter = user.role === 'Admin Proyek' ? user.siteIds : undefined;
+  
+  const [allEmployees, allSites, allPositions] = await Promise.all([
+    getEmployees({ siteIds: siteIdsForFilter }),
+    user.role === 'Admin Proyek' && user.siteIds ? getSitesByIds(user.siteIds) : getSites(),
     getPositions()
   ]);
 
@@ -42,5 +43,5 @@ export default async function ReviewEmployeesPage() {
   );
 
 
-  return <ReviewEmployeesClientPage pendingEmployees={pendingEmployeesWithDetails} sites={sites} />;
+  return <ReviewEmployeesClientPage pendingEmployees={pendingEmployeesWithDetails} sites={allSites} />;
 }

@@ -2,7 +2,8 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, UserCheck, Trash2 } from 'lucide-react';
+import { Loader2, UserCheck, Trash2, Pencil } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateEmployee, deleteEmployee } from '@/actions/employees';
 import type { Employee, EmployeeWithPosition, Site } from '@/lib/types';
@@ -45,6 +46,7 @@ import {
 } from '@/components/ui/dialog';
 import EmployeeProfileClientPage from '@/app/dashboard/employees/[id]/client-page';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { useUser } from '@/contexts/user-context';
 
 export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: { pendingEmployees: Employee[], sites: Site[] }) {
   const [employees, setEmployees] = useState(pendingEmployees);
@@ -52,6 +54,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   const [projectFilter, setProjectFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
+  const user = useUser();
   
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -60,7 +63,8 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
     if (projectFilter === 'all') {
       return employees;
     }
-    return employees.filter(emp => emp.siteLocation === sites.find(s => s.id === projectFilter)?.name);
+    const selectedSite = sites.find(s => s.id === projectFilter);
+    return employees.filter(emp => emp.siteLocation === selectedSite?.name);
   }, [employees, projectFilter, sites]);
 
   const handleViewDetails = (employee: Employee) => {
@@ -71,7 +75,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   const handleApprove = async (employeeId: string) => {
     setLoading(employeeId);
     try {
-      await updateEmployee(employeeId, { employeeStatus: 'Verifikasi Data' });
+      await updateEmployee(employeeId, { employeeStatus: 'Verifikasi Data' }, user?.id || '', user?.name || '', user?.role || '');
       toast({
         title: 'Success!',
         description: 'Employee has been approved and is now pending data verification.',
@@ -109,6 +113,10 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
     }
   };
 
+  if (!user) {
+    return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin"/></div>
+  }
+
   return (
     <>
       <Card>
@@ -117,22 +125,24 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
             <div>
               <CardTitle>Tinjau Registrasi Karyawan</CardTitle>
               <CardDescription>
-                Setujui atau tolak pendaftaran karyawan baru yang diinput oleh Admin Proyek.
+                Setujui, tolak, atau edit data registrasi karyawan baru.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
-                <SelectTrigger className="w-full md:w-[220px]">
-                  <SelectValue placeholder="Filter Berdasarkan Proyek" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Proyek</SelectItem>
-                  {sites.map(site => (
-                    <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            { (user.role === 'Administrator' || user.role === 'HR') && (
+                <div className="flex items-center gap-2">
+                <Select value={projectFilter} onValueChange={setProjectFilter}>
+                    <SelectTrigger className="w-full md:w-[220px]">
+                    <SelectValue placeholder="Filter Berdasarkan Proyek" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    <SelectItem value="all">Semua Proyek</SelectItem>
+                    {sites.map(site => (
+                        <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+                </div>
+            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -171,6 +181,11 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                       <Badge variant="outline">{emp.siteLocation || 'N/A'}</Badge>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
+                      <Button variant="outline" size="sm" asChild>
+                          <Link href={`/dashboard/employees/${emp.id}/edit`}>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                          </Link>
+                      </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button variant="destructive" size="sm" disabled={loading === emp.id}>
