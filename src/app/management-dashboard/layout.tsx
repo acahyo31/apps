@@ -1,4 +1,5 @@
 
+
 import React from "react";
 import { redirect } from "next/navigation";
 import { getSettings } from "@/actions/settings";
@@ -23,8 +24,8 @@ export default async function ManagementDashboardLayout({
     redirect('/');
   }
   
-  // Ensure only users with a reviewer role can access this portal
-  if (!currentUser.reviewerRole) {
+  // Ensure only users with a 'Direksi' reviewer role can access this portal
+  if (currentUser.reviewerRole !== 'Direksi') {
     redirect('/dashboard');
   }
 

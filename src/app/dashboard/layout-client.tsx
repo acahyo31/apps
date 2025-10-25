@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Link from "next/link";
@@ -251,11 +252,14 @@ export default function DashboardClientLayout({
         if (role.name === 'Staf GA') {
             accessibleMenus.add('bpjs-id-simper');
         }
+        if (user.reviewerRole === 'Direksi') {
+            accessibleMenus.add('management-portal');
+        }
     }
 
 
     return orderedNavItems.filter(item => accessibleMenus.has(item.id));
-  }, [orderedNavItems, role]);
+  }, [orderedNavItems, role, user.reviewerRole]);
 
 
   const getActiveLabel = () => {

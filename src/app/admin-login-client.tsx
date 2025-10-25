@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -79,6 +80,7 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
             } else {
                 router.push('/dashboard');
             }
+            router.refresh();
         } else {
             setError(T.authError(result.message || T.defaultError));
         }
