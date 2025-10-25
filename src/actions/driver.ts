@@ -230,23 +230,27 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
     const latestLogs: DriverRouteLog[] = [];
     
     for (const driverId of driverIds) {
-        // Query for logs of one driver, order by time, and get only the latest one.
+        // Query for logs of one driver, sort in-app to get the latest one.
         // This avoids a composite index on the whole collection.
         const logQuery = query(
             collection(db, 'driverRoutes'), 
             where('driverId', '==', driverId),
-            orderBy('timestamp', 'desc'),
-            limit(1)
         );
         const logSnapshot = await getDocs(logQuery);
         if (!logSnapshot.empty) {
-            const doc = logSnapshot.docs[0];
-            const data = doc.data();
-            latestLogs.push({
-                id: doc.id,
-                ...data,
-                timestamp: (data.timestamp as Timestamp).toDate(),
-            } as DriverRouteLog);
+            const driverLogs: DriverRouteLog[] = [];
+            logSnapshot.forEach(doc => {
+                const data = doc.data();
+                driverLogs.push({
+                    id: doc.id,
+                    ...data,
+                    timestamp: (data.timestamp as Timestamp).toDate(),
+                } as DriverRouteLog);
+            });
+            
+            // Sort by timestamp descending and take the first one
+            const latestLog = driverLogs.sort((a,b) => new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime())[0];
+            latestLogs.push(latestLog);
         }
     }
     
@@ -256,5 +260,3 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
     return [];
   }
 }
-
-    
