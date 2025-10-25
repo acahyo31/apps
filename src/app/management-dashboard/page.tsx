@@ -6,6 +6,7 @@ import { getEmployees } from '@/actions/employees';
 import { getSites, getSitesByIds } from '@/actions/sites';
 import type { Employee, Site, User } from '@/lib/types';
 import ManagementDashboardClient from './dashboard-client';
+import { Users } from 'lucide-react';
 
 export type EmployeeStats = {
     active: number;
@@ -19,7 +20,7 @@ export type ProjectStats = {
 };
 
 
-async function getDashboardData(user: User): Promise<ProjectStats[]> {
+async function getDashboardData(user: User): Promise<{ projectStats: ProjectStats[], totalEmployees: number }> {
     
     let sites: Site[] = [];
     let siteIds: string[] | undefined = undefined;
@@ -64,7 +65,7 @@ async function getDashboardData(user: User): Promise<ProjectStats[]> {
         return { site, stats };
     });
 
-    return statsByProject;
+    return { projectStats: statsByProject, totalEmployees: employees.length };
 }
 
 
@@ -79,18 +80,30 @@ export default async function ManagementDashboardPage() {
         redirect('/dashboard');
     }
 
-    const projectStats = await getDashboardData(user);
+    const { projectStats, totalEmployees } = await getDashboardData(user);
 
     return (
          <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Selamat Datang di Portal Manajemen, {user.name}</CardTitle>
-                    <CardDescription>
-                        Gunakan menu di bawah untuk membuat laporan kerja atau memberikan penilaian kinerja kepada tim Anda.
-                    </CardDescription>
-                </CardHeader>
-            </Card>
+            <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Selamat Datang, {user.name}</CardTitle>
+                        <CardDescription>
+                            Gunakan menu di bawah untuk membuat laporan kerja atau memberikan penilaian kinerja kepada tim Anda.
+                        </CardDescription>
+                    </CardHeader>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Seluruh Karyawan</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalEmployees}</div>
+                        <p className="text-xs text-muted-foreground">Jumlah karyawan di semua proyek.</p>
+                    </CardContent>
+                </Card>
+            </div>
 
             <ManagementDashboardClient projectStats={projectStats} />
         </div>
