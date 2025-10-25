@@ -157,6 +157,26 @@ export async function updateTeamStructure(leaderId: string, memberPositions: str
   await batch.commit();
 }
 
+// New function to remove team structure
+export async function removeTeamStructure(leaderId: string): Promise<void> {
+  const employeesRef = collection(db, 'employees');
+  const q = query(employeesRef, where('reportsTo', '==', leaderId));
+  const querySnapshot = await getDocs(q);
+
+  if (querySnapshot.empty) {
+    // No one reports to this leader, nothing to do.
+    return;
+  }
+
+  const batch = writeBatch(db);
+  querySnapshot.forEach((employeeDoc) => {
+    const docRef = doc(db, 'employees', employeeDoc.id);
+    batch.update(docRef, { reportsTo: null });
+  });
+
+  await batch.commit();
+}
+
 
 // Delete a user
 export async function deleteUser(id: string): Promise<void> {
