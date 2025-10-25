@@ -11,7 +11,7 @@ import { getSite } from '@/actions/sites';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { User, Employee, PurchaseRequest, Site, LeaveRequest, WarehouseItem, AttendanceRecord } from '@/lib/types';
-import { Building, Users, UserPlus, ListChecks, UserRound } from 'lucide-react';
+import { Building, Users, UserPlus, ListChecks, UserRound, Search } from 'lucide-react';
 import NewPurchaseRequestForm from './new-purchase-request-form';
 import ProjectPurchaseRequests from './project-purchase-requests';
 import Link from 'next/link';
@@ -24,6 +24,12 @@ import { getWarehouseItems } from '@/actions/warehouse';
 import { getAttendanceByPeriod } from '@/actions/attendance';
 import ProjectAttendanceForm from './project-attendance-form';
 import ProjectAttendanceHistory from './project-attendance-history';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import EmployeeProfileClientPage from './employees/[id]/client-page';
+import type { EmployeeWithPosition } from '@/lib/types';
 
 
 type DashboardData = {
@@ -100,8 +106,13 @@ async function getProjectDashboardData(siteId?: string, shiftName?: string): Pro
 export default function AdminProjectDashboard({ user, assignedSites, currentProjectId }: { user: User, assignedSites: Site[], currentProjectId?: string }) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { toast } = useToast();
     const [data, setData] = useState<DashboardData | null>(null);
     const [selectedProjectId, setSelectedProjectId] = useState(currentProjectId || assignedSites[0]?.id || '');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [foundEmployee, setFoundEmployee] = useState<EmployeeWithPosition | null>(null);
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+
     
     useEffect(() => {
         const fetchData = async () => {
@@ -122,6 +133,27 @@ export default function AdminProjectDashboard({ user, assignedSites, currentProj
         const params = new URLSearchParams(searchParams.toString());
         params.set('projectId', projectId);
         router.push(`/dashboard?${params.toString()}`);
+    };
+
+    const handleSearch = () => {
+        if (!searchTerm.trim()) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Mohon masukkan nama atau NIK.' });
+            return;
+        }
+
+        const result = data?.employees.find(
+            emp => emp.name.toLowerCase().includes(searchTerm.toLowerCase()) || emp.nik === searchTerm
+        );
+
+        if (result) {
+            setFoundEmployee(result as EmployeeWithPosition);
+            setIsDetailOpen(true);
+        } else {
+            toast({
+                title: 'Tidak Ditemukan',
+                description: `Karyawan dengan nama atau NIK "${searchTerm}" tidak ditemukan di proyek ini.`,
+            });
+        }
     };
 
     if (assignedSites.length === 0) {
@@ -187,7 +219,28 @@ export default function AdminProjectDashboard({ user, assignedSites, currentProj
                         <div className="text-2xl font-bold">{data.employees.length}</div>
                     </CardContent>
                 </Card>
-                 <Card className="lg:col-span-2">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-medium">Cari Karyawan</CardTitle>
+                        <CardDescription className="text-xs">Cari berdasarkan nama atau NIK.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex w-full items-center space-x-2">
+                            <Input
+                                id="employee-search"
+                                type="text"
+                                placeholder="Nama atau NIK..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                            />
+                            <Button onClick={handleSearch} size="icon">
+                                <Search className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
+                 <Card>
                     <CardHeader>
                         <CardTitle>Karyawan Berdasarkan Jabatan</CardTitle>
                     </CardHeader>
@@ -260,6 +313,19 @@ export default function AdminProjectDashboard({ user, assignedSites, currentProj
                 <ProjectAttendanceForm employees={data.employees} />
                 <ProjectAttendanceHistory attendanceRecords={data.attendanceRecords} />
             </div>
+
+            <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>Detail Karyawan</DialogTitle>
+                </DialogHeader>
+                <div className="flex-1 overflow-y-auto pr-6">
+                    {foundEmployee && (
+                    <EmployeeProfileClientPage employee={foundEmployee} isDialogView={true} />
+                    )}
+                </div>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }
