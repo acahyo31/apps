@@ -134,7 +134,7 @@ export default function KoperasiClientPage({ employee, initialItems, initialOrde
               setCart(new Map());
               router.refresh();
           } catch (error: any) {
-              toast({ variant: 'destructive', title: 'Error', description: error.message || 'Gagal membuat pesanan.' });
+              toast({ variant: 'destructive', title: 'Error', description: 'Gagal membuat pesanan. Stok mungkin tidak mencukupi.' });
           }
       });
   };

@@ -26,7 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, UserCheck, Trash2, Pencil } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateEmployee, deleteEmployee } from '@/actions/employees';
-import type { Employee, EmployeeWithPosition, Site } from '@/lib/types';
+import type { Employee, EmployeeWithPosition, Site, User } from '@/lib/types';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,7 +76,6 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
     if (!user) return;
     setLoading(employeeId);
     try {
-      if (!user) throw new Error("User not found");
       await updateEmployee(employeeId, { employeeStatus: 'Verifikasi Data' }, user.id, user.name, user.role);
       toast({
         title: 'Success!',
@@ -119,6 +118,10 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   if (!user) {
     return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin"/></div>
   }
+  
+  const isHR = user.role === 'HR';
+  const isAdmin = user.role === 'Administrator';
+  const isAdminProyek = user.role === 'Admin Proyek';
 
   return (
     <>
@@ -131,7 +134,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                 Setujui, tolak, atau edit data registrasi karyawan baru.
               </CardDescription>
             </div>
-            { (user.role === 'Administrator' || user.role === 'HR') && (
+            { (isAdmin || isHR) && (
                 <div className="flex items-center gap-2">
                 <Select value={projectFilter} onValueChange={setProjectFilter}>
                     <SelectTrigger className="w-full md:w-[220px]">
@@ -184,13 +187,14 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                       <Badge variant="outline">{emp.siteLocation || 'N/A'}</Badge>
                     </TableCell>
                     <TableCell className="text-right space-x-2">
-                       {user.role !== 'HR' && (
-                        <>
+                       {(isAdmin || isAdminProyek) && (
                           <Button variant="outline" size="sm" asChild>
                               <Link href={`/dashboard/employees/register?employeeId=${emp.id}`}>
                                   <Pencil className="mr-2 h-4 w-4" /> Edit
                               </Link>
                           </Button>
+                       )}
+                       {(isAdmin || isAdminProyek) && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button variant="destructive" size="sm" disabled={loading === emp.id}>
@@ -213,9 +217,8 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
-                        </>
                        )}
-                        {(user.role === 'HR' || user.role === 'Administrator') && (
+                       {(isAdmin || isHR) && (
                             <Button onClick={() => handleApprove(emp.id)} size="sm" disabled={loading === emp.id}>
                                 {loading === emp.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}
                                 Setujui
