@@ -9,7 +9,9 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion"
+} from "@/components/ui/accordion";
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export default function ManagementDashboardClient({ projectStats }: { projectStats: ProjectStats[] }) {
 
@@ -27,12 +29,12 @@ export default function ManagementDashboardClient({ projectStats }: { projectSta
                                     </div>
                                     <div>
                                         <h3 className="text-lg font-bold">{site.name}</h3>
-                                        <p className="text-sm text-muted-foreground">{stats.active + stats.separated + stats.pending} Total Karyawan</p>
+                                        <p className="text-sm text-muted-foreground">{(stats.active + stats.separated + stats.pending.length)} Total Karyawan</p>
                                     </div>
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent>
-                               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 p-6 pt-0">
+                               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 p-6 pt-0">
                                   <Card>
                                       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                           <CardTitle className="text-sm font-medium">Karyawan Aktif</CardTitle>
@@ -51,15 +53,44 @@ export default function ManagementDashboardClient({ projectStats }: { projectSta
                                           <div className="text-2xl font-bold">{stats.separated}</div>
                                       </CardContent>
                                   </Card>
-                                   <Card>
-                                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                          <CardTitle className="text-sm font-medium">Karyawan Pending</CardTitle>
-                                          <UserRoundSearch className="h-4 w-4 text-muted-foreground" />
-                                      </CardHeader>
-                                      <CardContent>
-                                          <div className="text-2xl font-bold">{stats.pending}</div>
-                                      </CardContent>
-                                  </Card>
+                                  <div className="lg:col-span-1 md:col-span-2">
+                                    <Card>
+                                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                            <CardTitle className="text-sm font-medium">Karyawan Pending ({stats.pending.length})</CardTitle>
+                                            <UserRoundSearch className="h-4 w-4 text-muted-foreground" />
+                                        </CardHeader>
+                                        <CardContent>
+                                            <ScrollArea className="h-48">
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Nama</TableHead>
+                                                            <TableHead>NIK</TableHead>
+                                                            <TableHead>Jabatan</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {stats.pending.length > 0 ? (
+                                                            stats.pending.map(emp => (
+                                                                <TableRow key={emp.id} className="text-xs">
+                                                                    <TableCell className="font-medium p-1">{emp.name}</TableCell>
+                                                                    <TableCell className="p-1">{emp.nik}</TableCell>
+                                                                    <TableCell className="p-1">{emp.positions?.join(', ')}</TableCell>
+                                                                </TableRow>
+                                                            ))
+                                                        ) : (
+                                                            <TableRow>
+                                                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                                                    Tidak ada karyawan pending.
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        )}
+                                                    </TableBody>
+                                                </Table>
+                                            </ScrollArea>
+                                        </CardContent>
+                                    </Card>
+                                  </div>
                                </div>
                             </AccordionContent>
                         </AccordionItem>

@@ -10,7 +10,7 @@ import ManagementDashboardClient from './dashboard-client';
 export type EmployeeStats = {
     active: number;
     separated: number; // resign + phk
-    pending: number; // pending + Verifikasi Data
+    pending: Employee[]; // Now an array of employees
 };
 
 export type ProjectStats = {
@@ -55,11 +55,11 @@ async function getDashboardData(user: User): Promise<ProjectStats[]> {
                     break;
                 case 'pending':
                 case 'Verifikasi Data':
-                    acc.pending++;
+                    acc.pending.push(emp);
                     break;
             }
             return acc;
-        }, { active: 0, separated: 0, pending: 0 });
+        }, { active: 0, separated: 0, pending: [] as Employee[] });
 
         return { site, stats };
     });
