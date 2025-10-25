@@ -142,7 +142,7 @@ export type Site = {
     picId?: string;
     picName?: string;
     picContact?: string;
-    supervisors?: { id: string, name: string }[];
+    supervisors?: { id: string, name: string, phone?: string }[];
 };
 
 export type User = {

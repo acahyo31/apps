@@ -42,7 +42,7 @@ export default function EditProjectPage() {
 
     const [picId, setPicId] = useState<string | undefined>();
     const [picContact, setPicContact] = useState<string | undefined>('');
-    const [supervisors, setSupervisors] = useState<{ id: string, name: string }[]>([]);
+    const [supervisors, setSupervisors] = useState<{ id: string, name: string, phone?: string }[]>([]);
     const [selectedSupervisor, setSelectedSupervisor] = useState<string>('');
 
     useEffect(() => {
@@ -93,7 +93,7 @@ export default function EditProjectPage() {
     const addSupervisor = () => {
         const supervisor = employees.find(e => e.id === selectedSupervisor);
         if (supervisor && !supervisors.some(s => s.id === supervisor.id)) {
-            setSupervisors(prev => [...prev, { id: supervisor.id, name: supervisor.name }]);
+            setSupervisors(prev => [...prev, { id: supervisor.id, name: supervisor.name, phone: supervisor.phone }]);
             setSelectedSupervisor('');
         }
     };

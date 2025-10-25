@@ -112,8 +112,19 @@ export default function ManagementDashboardClient({ projectStats }: { projectSta
             <div>
               <Label className="text-xs">Pengawas</Label>
               {selectedProject?.site.supervisors && selectedProject.site.supervisors.length > 0 ? (
-                <ul className="list-disc list-inside pl-2 mt-1 space-y-1 text-sm">
-                  {selectedProject.site.supervisors.map(s => <li key={s.id}>{s.name}</li>)}
+                <ul className="mt-1 space-y-2 text-sm">
+                  {selectedProject.site.supervisors.map(s => (
+                    <li key={s.id} className="flex items-center justify-between">
+                      <span>{s.name}</span>
+                      {s.phone && (
+                        <Button asChild variant="link" className="p-0 h-auto">
+                           <a href={formatPhoneNumberForWhatsApp(s.phone)} target="_blank" rel="noopener noreferrer">
+                                <Phone className="mr-1 h-3 w-3" /> {s.phone}
+                           </a>
+                        </Button>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">Tidak ada data pengawas.</p>
