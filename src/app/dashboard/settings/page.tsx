@@ -110,6 +110,7 @@ const allMenus = [
   { id: 'pj-access', label: "Hak Akses PJ" },
   { id: 'settings', label: 'Pengaturan' },
   { id: 'activity-log', label: 'Log Aktivitas' },
+  { id: 'driver-tracking', label: "Pantau Driver" },
 ];
 
 
