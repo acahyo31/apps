@@ -29,12 +29,11 @@ const getStatusVariant = (status: Candidate['status']) => {
 
 export default function RecruitmentStatsClientPage({ 
     initialCandidates,
-    recruiterStats
 }: { 
     initialCandidates: Candidate[];
-    recruiterStats: { name: string; count: number }[];
 }) {
   const [filter, setFilter] = useState<FilterType>('today');
+  const [recruiterFilter, setRecruiterFilter] = useState<FilterType>('thisMonth');
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -63,6 +62,37 @@ export default function RecruitmentStatsClientPage({
       thisMonthCandidates,
     };
   }, [initialCandidates]);
+
+  const recruiterStats = useMemo(() => {
+    const now = new Date();
+    let interval;
+    switch (recruiterFilter) {
+      case 'today':
+        interval = { start: startOfDay(now), end: endOfDay(now) };
+        break;
+      case 'week':
+        interval = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
+        break;
+      case 'month':
+      default:
+        interval = { start: startOfMonth(now), end: endOfMonth(now) };
+        break;
+    }
+
+    const filtered = initialCandidates.filter(c => isWithinInterval(new Date(c.appliedDate), interval));
+
+    const statsMap = filtered.reduce((acc, candidate) => {
+      const recruiterName = candidate.recruiterName || 'Unknown';
+      if (!acc[recruiterName]) {
+        acc[recruiterName] = { name: recruiterName, count: 0 };
+      }
+      acc[recruiterName].count++;
+      return acc;
+    }, {} as Record<string, { name: string; count: number }>);
+    
+    return Object.values(statsMap).sort((a, b) => b.count - a.count);
+
+  }, [initialCandidates, recruiterFilter]);
 
   const displayedCandidates = useMemo(() => {
     switch (filter) {
@@ -110,8 +140,17 @@ export default function RecruitmentStatsClientPage({
 
        <Card>
         <CardHeader>
-          <CardTitle>Progres Perekrut</CardTitle>
-          <CardDescription>Total kandidat yang diinput oleh masing-masing perekrut.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle>Progres Perekrut</CardTitle>
+                    <CardDescription>Total kandidat yang diinput oleh masing-masing perekrut.</CardDescription>
+                </div>
+                 <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+                    <Button variant={recruiterFilter === 'today' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('today')} className="h-7 px-2 text-xs">Hari Ini</Button>
+                    <Button variant={recruiterFilter === 'week' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('week')} className="h-7 px-2 text-xs">Minggu Ini</Button>
+                    <Button variant={recruiterFilter === 'month' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('month')} className="h-7 px-2 text-xs">Bulan Ini</Button>
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
           <ScrollArea className="h-40">
@@ -133,7 +172,7 @@ export default function RecruitmentStatsClientPage({
                 ) : (
                   <TableRow>
                     <TableCell colSpan={2} className="h-24 text-center">
-                      Belum ada data kandidat.
+                      Belum ada data kandidat untuk periode ini.
                     </TableCell>
                   </TableRow>
                 )}

@@ -1,4 +1,5 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getCandidates } from '@/actions/candidates';
@@ -14,18 +15,6 @@ export default async function RecruitmentStatsPage() {
 
   const candidates = await getCandidates();
 
-  // Aggregate candidate counts by recruiter
-  const recruiterStats = candidates.reduce((acc, candidate) => {
-    const recruiterName = candidate.recruiterName || 'Unknown';
-    if (!acc[recruiterName]) {
-      acc[recruiterName] = { name: recruiterName, count: 0 };
-    }
-    acc[recruiterName].count++;
-    return acc;
-  }, {} as Record<string, { name: string; count: number }>);
-
-  const recruiterStatsArray = Object.values(recruiterStats).sort((a, b) => b.count - a.count);
-
   // Serialize date objects to strings to prevent hydration errors on the client
   const serializedCandidates: Candidate[] = candidates.map(candidate => ({
     ...candidate,
@@ -39,8 +28,7 @@ export default async function RecruitmentStatsPage() {
 
   return (
     <RecruitmentStatsClientPage 
-        initialCandidates={serializedCandidates} 
-        recruiterStats={recruiterStatsArray}
+        initialCandidates={serializedCandidates}
     />
   );
 }
