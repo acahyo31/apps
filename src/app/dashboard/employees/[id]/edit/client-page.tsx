@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths } from 'date-fns';
@@ -34,11 +34,12 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import type { Employee, Department, Position, Site } from '@/lib/types';
+import type { Employee, Department, Position, Site, User } from '@/lib/types';
 import { updateEmployee, getEmployees } from '@/actions/employees';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { useUser } from '@/contexts/user-context';
 
 type SelectedPosition = {
     id: string;
@@ -54,6 +55,7 @@ const parseDate = (date: string | Date | undefined): Date | undefined => {
 
 export default function EditEmployeePageClient({ employee, departments, positions, sites }: { employee: Employee, departments: Department[], positions: Position[], sites: Site[] }) {
   const router = useRouter();
+  const user = useUser();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
@@ -218,6 +220,7 @@ export default function EditEmployeePageClient({ employee, departments, position
 
     const employeeData: Partial<Employee> = {
         ...data,
+        reportsTo: data.reportsTo === '_none_' ? undefined : (data.reportsTo as string),
         dateOfBirth: dateOfBirth,
         messEntryDate: messEntryDate,
         contractStartDate: contractStartDate,
@@ -235,7 +238,8 @@ export default function EditEmployeePageClient({ employee, departments, position
     } as Partial<Employee>;
     
     try {
-        await updateEmployee(employee.id, employeeData, 'admin', 'Admin', 'Administrator');
+        if (!user) throw new Error("User session not found.");
+        await updateEmployee(employee.id, employeeData, user.id, user.name, user.role);
         toast({
             title: 'Success!',
             description: 'Employee data has been updated.',
@@ -427,14 +431,14 @@ export default function EditEmployeePageClient({ employee, departments, position
               </div>
               <div className="space-y-2">
                 <Label htmlFor="reportsTo">Atasan Langsung (Melapor ke)</Label>
-                 <Select name="reportsTo" defaultValue={employee.reportsTo}>
+                 <Select name="reportsTo" defaultValue={employee.reportsTo || '_none_'}>
                   <SelectTrigger id="reportsTo">
                     <SelectValue placeholder="Pilih atasan..." />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="_none_">Tidak ada</SelectItem>
                     {allEmployees.filter(e => e.id !== employee.id).map(e => (
-                        <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                        <SelectItem key={e.id} value={e.id}>{e.name} - {e.position}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
