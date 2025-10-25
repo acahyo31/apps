@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -36,7 +37,7 @@ export async function getKpiDefinitions(): Promise<KpiDefinition[]> {
         { id: '3', name: 'Ketepatan Waktu', description: 'Menyelesaikan pekerjaan sesuai tenggat waktu.', weight: 0.2, roles: ['Team Leader', 'Direksi'] },
         { id: '4', name: 'Kehadiran & Disiplin', description: 'Tingkat kehadiran dan kepatuhan terhadap aturan.', weight: 0.1, roles: ['HR', 'Direksi'] },
         { id: '5', name: 'Inisiatif & Kreativitas', description: 'Kemampuan untuk memulai dan berinovasi.', weight: 0.1, roles: ['Direksi'] },
-        { id: '6', name: 'Kerjasama Tim', description: 'Kemampuan bekerja sama dalam tim.', weight: 0.1, roles: ['Direksi'] },
+        { id: '6', name: 'Kerjasama Tim', description: 'Kemampuan bekerja sama dalam tim.', weight: '0.1', roles: ['Direksi'] },
     ];
   }
 }
