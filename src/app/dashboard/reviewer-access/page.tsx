@@ -1,6 +1,7 @@
+
 import { getEmployees } from '@/actions/employees';
 import ReviewerAccessClientPage from './client-page';
-import { getAdminSession } from '@/actions/auth';
+import { getAdminSession, getUsers } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getPositions } from '@/actions/positions';
 import type { Employee } from '@/lib/types';
@@ -12,25 +13,29 @@ export default async function ReviewerAccessPage() {
         redirect('/dashboard');
     }
 
-    const [allEmployees, allPositions] = await Promise.all([
+    const [allEmployees, allPositions, allUsers] = await Promise.all([
         getEmployees(),
         getPositions(),
+        getUsers(),
     ]);
-
-    const teams = allEmployees.reduce((acc, employee) => {
-        if (employee.reportsTo) {
-            if (!acc[employee.reportsTo]) {
-                const leader = allEmployees.find(e => e.id === employee.reportsTo);
-                if (leader) {
-                    acc[employee.reportsTo] = { leader, members: [] };
-                }
-            }
-            if(acc[employee.reportsTo]) {
-                acc[employee.reportsTo].members.push(employee);
-            }
-        }
-        return acc;
-    }, {} as Record<string, { leader: Employee; members: Employee[] }>);
     
-    return <ReviewerAccessClientPage allEmployees={allEmployees} allPositions={allPositions} teams={Object.values(teams)} />;
+    // Filter users who can be leaders (reviewers)
+    const leaders = allUsers.filter(u => u.reviewerRole);
+
+    const teams = leaders.map(leader => {
+        const members = allEmployees.filter(emp => emp.reportsTo === leader.id);
+        const leaderEmployee = allEmployees.find(e => e.email === leader.email);
+        return {
+            leader: { ...leader, ...leaderEmployee, id: leader.id }, // Combine user and employee data for leader
+            members,
+        };
+    }).filter(team => team.members.length > 0 || team.leader.reviewerRole);
+
+
+    return <ReviewerAccessClientPage 
+              allEmployees={allEmployees} 
+              allPositions={allPositions} 
+              teams={teams}
+              leaders={leaders}
+           />;
 }

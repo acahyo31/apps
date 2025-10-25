@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/popover"
 import { useToast } from '@/hooks/use-toast';
 import { updateTeamStructure, removeTeamStructure } from '@/actions/users';
-import type { Employee, Position } from '@/lib/types';
+import type { Employee, Position, User } from '@/lib/types';
 import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
@@ -61,7 +62,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 type Team = {
-  leader: Employee;
+  leader: User & Partial<Employee>;
   members: Employee[];
 }
 
@@ -69,12 +70,14 @@ export default function ReviewerAccessClientPage({
   allEmployees,
   allPositions,
   teams: initialTeams,
+  leaders,
 }: {
   allEmployees: Employee[],
   allPositions: Position[],
   teams: Team[],
+  leaders: User[],
 }) {
-  const [teamLeader, setTeamLeader] = useState<Employee | null>(null);
+  const [teamLeader, setTeamLeader] = useState<User | null>(null);
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
   const [positionToAdd, setPositionToAdd] = useState('');
   const [isSaving, startSaving] = useTransition();
@@ -103,7 +106,7 @@ export default function ReviewerAccessClientPage({
 
   const handleSave = () => {
     if (!teamLeader || selectedPositions.length === 0) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Harap pilih Team Leader dan minimal satu Jabatan.' });
+        toast({ variant: 'destructive', title: 'Error', description: 'Harap pilih Atasan dan minimal satu Jabatan.' });
         return;
     }
 
@@ -143,36 +146,36 @@ export default function ReviewerAccessClientPage({
           <CardHeader>
             <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
             <CardDescription>
-              Tentukan Team Leader dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
+              Tentukan Atasan (Team Leader/Manager/Direksi/HR) dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 border rounded-lg">
                 <div className="space-y-2">
                     <Label className="flex items-center gap-2 font-semibold">
-                        <Users className="h-5 w-5" /> Pilih Team Leader
+                        <Users className="h-5 w-5" /> Pilih Atasan
                     </Label>
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button variant="outline" role="combobox" className="w-full justify-between">
-                                {teamLeader ? teamLeader.name : "Pilih Team Leader..."}
+                                {teamLeader ? `${teamLeader.name} (${teamLeader.reviewerRole})` : "Pilih Atasan..."}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[400px] p-0">
                             <Command>
-                                <CommandInput placeholder="Cari nama atau NIK..." />
+                                <CommandInput placeholder="Cari nama..." />
                                 <CommandList>
-                                    <CommandEmpty>Tidak ada karyawan ditemukan.</CommandEmpty>
+                                    <CommandEmpty>Tidak ada atasan ditemukan.</CommandEmpty>
                                     <CommandGroup>
-                                        {allEmployees.map((employee) => (
+                                        {leaders.map((leader) => (
                                             <CommandItem
-                                                key={employee.id}
-                                                value={`${employee.name} ${employee.nik}`}
-                                                onSelect={() => setTeamLeader(employee)}
+                                                key={leader.id}
+                                                value={`${leader.name} ${leader.reviewerRole}`}
+                                                onSelect={() => setTeamLeader(leader)}
                                             >
-                                                <Check className={cn("mr-2 h-4 w-4", teamLeader?.id === employee.id ? "opacity-100" : "opacity-0")} />
-                                                {employee.name}
+                                                <Check className={cn("mr-2 h-4 w-4", teamLeader?.id === leader.id ? "opacity-100" : "opacity-0")} />
+                                                {leader.name} - <span className="text-muted-foreground ml-2">{leader.reviewerRole}</span>
                                             </CommandItem>
                                         ))}
                                     </CommandGroup>
@@ -265,14 +268,14 @@ export default function ReviewerAccessClientPage({
               initialTeams.map(({ leader, members }) => (
                 <AccordionItem value={leader.id} key={leader.id}>
                     <div className="flex items-center border-b">
-                        <AccordionTrigger className="flex-1">
+                        <AccordionTrigger className="flex-1 py-3">
                             <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
                                 <AvatarImage src={leader.avatar} alt={leader.name} />
-                                <AvatarFallback>{leader.name.charAt(0)}</AvatarFallback>
+                                <AvatarFallback>{leader.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <div className="font-semibold">{leader.name}</div>
+                                <div className="font-semibold">{leader.name} <span className="text-sm font-normal text-muted-foreground">({leader.reviewerRole})</span></div>
                                 <div className="text-sm text-muted-foreground">
                                 {members.length} anggota tim
                                 </div>
