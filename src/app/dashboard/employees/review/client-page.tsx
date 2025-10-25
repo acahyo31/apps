@@ -75,7 +75,8 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   const handleApprove = async (employeeId: string) => {
     setLoading(employeeId);
     try {
-      await updateEmployee(employeeId, { employeeStatus: 'Verifikasi Data' }, user?.id || '', user?.name || '', user?.role || '');
+      if (!user) throw new Error("User not found");
+      await updateEmployee(employeeId, { employeeStatus: 'Verifikasi Data' }, user.id, user.name, user.role);
       toast({
         title: 'Success!',
         description: 'Employee has been approved and is now pending data verification.',
@@ -176,7 +177,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                       </div>
                     </TableCell>
                     <TableCell>{emp.nik}</TableCell>
-                    <TableCell>{emp.position || 'N/A'}</TableCell>
+                    <TableCell>{emp.positions?.join(', ') || 'N/A'}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{emp.siteLocation || 'N/A'}</Badge>
                     </TableCell>
@@ -207,10 +208,12 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-                      <Button onClick={() => handleApprove(emp.id)} size="sm" disabled={loading === emp.id}>
-                        {loading === emp.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}
-                        Setujui
-                      </Button>
+                      {user.role !== 'Admin Proyek' && (
+                        <Button onClick={() => handleApprove(emp.id)} size="sm" disabled={loading === emp.id}>
+                            {loading === emp.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}
+                            Setujui
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
