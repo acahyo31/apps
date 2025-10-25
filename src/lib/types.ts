@@ -4,6 +4,7 @@
 
 
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -160,6 +161,7 @@ export type User = {
     projectAccess?: 'all' | 'assigned';
     shiftAccess?: 'all' | 'assigned';
     shiftName?: 'Regular' | 'Shift A' | 'Shift B';
+    reviewerRole?: 'Team Leader' | 'Manager' | 'Direksi';
 };
 
 export type Role = {

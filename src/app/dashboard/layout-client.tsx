@@ -123,6 +123,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   // Administrasi Sistem
   { id: 'users', href: "/dashboard/users", icon: UsersRound, label: "Users" },
   { id: 'roles', href: "/dashboard/roles", icon: ShieldCheck, label: "Roles & Hak Akses" },
+  { id: 'reviewer-access', href: "/dashboard/reviewer-access", icon: UserCog, label: "Hak Akses Penilai" },
   { id: 'driver-access', href: "/dashboard/driver-access", icon: Car, label: "Hak Akses Driver" },
   { id: 'pj-access', href: "/dashboard/pj-access", icon: Contact, label: "Hak Akses PJ" },
   { id: 'settings', href: "/dashboard/settings", icon: Settings, label: lang === 'id' ? "Pengaturan" : "Settings" },
@@ -174,6 +175,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'project' },
     { id: 'users' },
     { id: 'roles' },
+    { id: 'reviewer-access' },
     { id: 'driver-access' },
     { id: 'pj-access' },
     { id: 'settings' },
