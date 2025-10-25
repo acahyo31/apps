@@ -1,5 +1,4 @@
 
-
 import { getEmployeeSession } from '@/actions/auth';
 import { notFound, redirect } from 'next/navigation';
 import DriverDashboardClient from './client-page';
@@ -15,13 +14,10 @@ export default async function DriverDashboardPage() {
         redirect('/login/driver');
     }
 
-    // You could add a check here to ensure the employee has the correct role
     if (!employee.positions?.includes('Driver LV Office')) {
-        // Maybe redirect to the regular employee portal?
-        // Or just show an error.
         return (
-            <div className="flex h-screen items-center justify-center">
-                <p className="text-destructive">Akses ditolak. Anda bukan Driver.</p>
+            <div className="flex h-screen items-center justify-center p-4 text-center">
+                <p className="text-destructive">Akses ditolak. Akun Anda tidak terdaftar sebagai Driver.</p>
             </div>
         )
     }
@@ -33,17 +29,18 @@ export default async function DriverDashboardPage() {
     ]);
 
 
-    // Convert Date objects to strings to avoid serialization issues
     const serializedHistory: DriverAttendance[] = attendanceHistory.map(rec => ({
         ...rec,
-        timestamp: rec.timestamp.toISOString() as any,
+        timestamp: (rec.timestamp as Date).toISOString() as any,
     }));
     
     const serializedFuelRequests: FuelRequest[] = fuelRequests.map(rec => ({
         ...rec,
-        requestDate: rec.requestDate.toISOString() as any,
+        requestDate: (rec.requestDate as Date).toISOString() as any,
     }));
 
 
     return <DriverDashboardClient employee={employee} initialHistory={serializedHistory} vehicles={vehicles} initialFuelRequests={serializedFuelRequests} />;
 }
+
+    
