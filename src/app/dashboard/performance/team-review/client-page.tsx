@@ -16,6 +16,7 @@ import { submitPerformanceReview, getReviewsForEmployee } from '@/actions/perfor
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { format } from 'date-fns';
+import { Input } from '@/components/ui/input';
 
 const getOverallScore = (scores: Record<string, number>, kpis: KpiDefinition[]) => {
   if (kpis.length === 0) return 0;

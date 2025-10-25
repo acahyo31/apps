@@ -94,7 +94,7 @@ const allMenus = [
   { id: 'fuel-requests', label: "Pengajuan BBM" },
   { id: 'koperasi-limit', label: "Limit Koperasi" },
   { id: 'reports', label: "Penilaian Kinerja" },
-  { id: 'team-review', href: "/dashboard/performance/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
+  { id: 'team-review', label: 'Penilaian Tim' },
   { id: 'koperasi-items', label: "Barang Koperasi" },
   { id: 'koperasi-orders', label: "Pesanan Koperasi" },
   { id: 'vehicles', label: 'Kendaraan' },
