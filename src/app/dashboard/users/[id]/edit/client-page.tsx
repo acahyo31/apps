@@ -155,7 +155,6 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                             <SelectContent>
                                 <SelectItem value="_none_">Tidak ada</SelectItem>
                                 <SelectItem value="Team Leader">Team Leader</SelectItem>
-                                <SelectItem value="Manager">Manager</SelectItem>
                                 <SelectItem value="Direksi">Direksi</SelectItem>
                                 <SelectItem value="HR">HR</SelectItem>
                             </SelectContent>

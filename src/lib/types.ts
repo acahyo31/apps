@@ -1,4 +1,5 @@
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -73,7 +74,7 @@ export type KpiDefinition = {
   name: string;
   description: string;
   weight: number; // e.g., 0.2 for 20%
-  roles?: ('Team Leader' | 'Manager' | 'Direksi' | 'HR')[];
+  roles?: ('Team Leader' | 'Direksi' | 'HR')[];
 };
 
 export type PerformanceReview = {
@@ -81,7 +82,7 @@ export type PerformanceReview = {
   revieweeId: string; // Employee being reviewed
   reviewerId: string;
   reviewerName: string;
-  reviewerRole: 'Team Leader' | 'Manager' | 'Direksi' | 'HR';
+  reviewerRole: 'Team Leader' | 'Direksi' | 'HR';
   period: string; // YYYY-MM
   reviewDate: Date | string;
   scores: Record<string, number>; // { kpiId: score }
@@ -156,7 +157,7 @@ export type User = {
     projectAccess?: 'all' | 'assigned';
     shiftAccess?: 'all' | 'assigned';
     shiftName?: 'Regular' | 'Shift A' | 'Shift B';
-    reviewerRole?: 'Team Leader' | 'Manager' | 'Direksi' | 'HR';
+    reviewerRole?: 'Team Leader' | 'Direksi' | 'HR';
 };
 
 export type Role = {
