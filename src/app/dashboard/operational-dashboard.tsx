@@ -1,26 +1,40 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { User, Vehicle, P2hReport, FuelRequest, DriverRouteLog } from "@/lib/types";
-import { Truck, Fuel, GitPullRequest, Wrench, Navigation, Eye } from "lucide-react";
-import { format } from 'date-fns';
+import type { User, Vehicle, P2hReport, FuelRequest, DriverRouteLog, DriverAttendance } from "@/lib/types";
+import { Truck, Fuel, GitPullRequest, Wrench, Navigation, Eye, UserCheck, UserX, UserMinus } from "lucide-react";
+import { format, isToday } from 'date-fns';
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getVehicles } from "@/actions/vehicles";
 import { getAllFuelRequests } from "@/actions/fuel";
-import { getP2hReports, getUnitConditionReports, getLatestDriverRoutes } from "@/actions/driver";
+import { getP2hReports, getUnitConditionReports, getLatestDriverRoutes, getAllDriverAttendance } from "@/actions/driver";
+import { getEmployees } from "@/actions/employees";
 
 async function getDashboardData() {
-    const [vehicles, fuelRequests, p2hReports, unitConditionReports, latestRoutes] = await Promise.all([
+    const [vehicles, fuelRequests, p2hReports, unitConditionReports, latestRoutes, allAttendance, allDrivers] = await Promise.all([
         getVehicles(),
         getAllFuelRequests(),
         getP2hReports(),
         getUnitConditionReports(),
         getLatestDriverRoutes(),
+        getAllDriverAttendance(),
+        getEmployees({ positions: ['Driver LV Office'] })
     ]);
 
     const pendingFuelRequests = fuelRequests.filter(req => req.status === 'Pending');
+    
+    // Calculate today's attendance stats
+    const todayAttendance = allAttendance.filter(rec => isToday(new Date(rec.timestamp as Date)));
+    const driverHadirIds = new Set(todayAttendance.filter(rec => rec.type === 'Masuk').map(rec => rec.driverId));
+    const driverIzinSakitIds = new Set(todayAttendance.filter(rec => rec.type === 'Izin' || rec.type === 'Sakit').map(rec => rec.driverId));
+    
+    const totalDrivers = allDrivers.length;
+    const hadirCount = driverHadirIds.size;
+    const izinSakitCount = driverIzinSakitIds.size;
+    const alpaCount = totalDrivers - hadirCount - izinSakitCount;
+
 
     return {
         vehicles,
@@ -30,6 +44,11 @@ async function getDashboardData() {
         latestRoutes: latestRoutes.slice(0,5),
         vehicleCount: vehicles.length,
         pendingFuelCount: pendingFuelRequests.length,
+        attendanceStats: {
+            hadir: hadirCount,
+            izinSakit: izinSakitCount,
+            alpa: alpaCount > 0 ? alpaCount : 0,
+        },
     };
 }
 
@@ -44,7 +63,7 @@ export default async function OperationalDashboard({ user }: { user: User }) {
     
     return (
         <div className="space-y-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Kendaraan</CardTitle>
@@ -73,6 +92,25 @@ export default async function OperationalDashboard({ user }: { user: User }) {
                     <CardContent>
                         <div className="text-2xl font-bold">{data.latestRoutes.length} Driver Aktif</div>
                          <p className="text-xs text-muted-foreground">Driver yang melaporkan status.</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Status Absensi Driver (Hari Ini)</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm">
+                       <div className="flex justify-between">
+                            <span className="flex items-center gap-1"><UserCheck className="h-4 w-4 text-green-500"/>Hadir:</span> 
+                            <Badge variant="secondary">{data.attendanceStats.hadir}</Badge>
+                       </div>
+                       <div className="flex justify-between">
+                           <span className="flex items-center gap-1"><UserMinus className="h-4 w-4 text-yellow-500"/>Izin/Sakit:</span>
+                           <Badge variant="outline">{data.attendanceStats.izinSakit}</Badge>
+                        </div>
+                       <div className="flex justify-between">
+                           <span className="flex items-center gap-1"><UserX className="h-4 w-4 text-red-500"/>Alpa:</span>
+                           <Badge variant="destructive">{data.attendanceStats.alpa}</Badge>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
