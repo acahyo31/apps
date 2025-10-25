@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/popover"
 import { useToast } from '@/hooks/use-toast';
 import { updateTeamStructure, removeTeamStructure } from '@/actions/users';
-import type { Employee, Position, User } from '@/lib/types';
+import type { Employee, Position, User, Site } from '@/lib/types';
 import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2, Pencil, Crown, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
@@ -72,11 +72,13 @@ export default function ReviewerAccessClientPage({
   allPositions,
   teams: initialTeamsData,
   leaders,
+  allSites,
 }: {
   allEmployees: Employee[],
   allPositions: Position[],
   teams: Team[],
   leaders: User[],
+  allSites: Site[],
 }) {
   const [teams, setTeams] = useState<Team[]>(initialTeamsData);
   const [teamLeader, setTeamLeader] = useState<User | null>(null);
@@ -87,15 +89,24 @@ export default function ReviewerAccessClientPage({
   const currentUser = useUser();
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
+  const [projectFilterForTeam, setProjectFilterForTeam] = useState('');
 
 
   const teamMembers = useMemo(() => {
     if (selectedPositions.length === 0) return [];
     return allEmployees.filter(e => 
-      selectedPositions.some(pos => e.positions?.includes(pos))
+      selectedPositions.some(pos => e.positions?.includes(pos)) &&
+      (projectFilterForTeam === '' || e.siteLocation === allSites.find(s => s.id === projectFilterForTeam)?.name)
     );
-  }, [allEmployees, selectedPositions]);
+  }, [allEmployees, selectedPositions, projectFilterForTeam, allSites]);
   
+  const filteredPositions = useMemo(() => {
+    if (!projectFilterForTeam) return [];
+    const selectedSite = allSites.find(s => s.id === projectFilterForTeam);
+    if (!selectedSite) return [];
+    return allPositions.filter(p => !p.projectName || p.projectName === selectedSite.name);
+  }, [allPositions, projectFilterForTeam, allSites]);
+
   const addPosition = () => {
     if (positionToAdd && !selectedPositions.includes(positionToAdd)) {
         setSelectedPositions([...selectedPositions, positionToAdd]);
@@ -111,6 +122,12 @@ export default function ReviewerAccessClientPage({
     setTeamLeader(team.leader);
     const memberPositions = new Set(team.members.flatMap(m => m.positions || []));
     setSelectedPositions(Array.from(memberPositions));
+    
+    // Find project based on member's siteLocation
+    const memberSiteName = team.members[0]?.siteLocation;
+    const site = allSites.find(s => s.name === memberSiteName);
+    setProjectFilterForTeam(site?.id || '');
+
     formRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -127,6 +144,7 @@ export default function ReviewerAccessClientPage({
         toast({ title: 'Sukses!', description: `Struktur tim telah diperbarui.` });
         setTeamLeader(null);
         setSelectedPositions([]);
+        setProjectFilterForTeam('');
         router.refresh();
       } catch (error) {
         toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan perubahan struktur tim.' });
@@ -182,7 +200,7 @@ export default function ReviewerAccessClientPage({
                                 <CommandList>
                                     <CommandEmpty>Tidak ada atasan ditemukan.</CommandEmpty>
                                     <CommandGroup>
-                                        {leaders.filter(l => l.reviewerRole === 'Manager' || l.reviewerRole === 'Team Leader').map((leader) => (
+                                        {leaders.filter(l => l.reviewerRole === 'Team Leader').map((leader) => (
                                             <CommandItem
                                                 key={leader.id}
                                                 value={`${leader.name} ${leader.reviewerRole}`}
@@ -199,37 +217,46 @@ export default function ReviewerAccessClientPage({
                     </Popover>
                 </div>
                 <div className="space-y-2">
-                    <Label className="flex items-center gap-2 font-semibold">
-                        <Briefcase className="h-5 w-5" /> Pilih Jabatan Anggota Tim
-                    </Label>
-                    <div className="flex items-center gap-2">
-                      <Select value={positionToAdd} onValueChange={setPositionToAdd}>
-                          <SelectTrigger>
-                              <SelectValue placeholder="Pilih jabatan..." />
-                          </SelectTrigger>
+                  <Label className="flex items-center gap-2 font-semibold">
+                      <Briefcase className="h-5 w-5" /> Pilih Jabatan Anggota Tim
+                  </Label>
+                   <div className="space-y-2">
+                    <Label htmlFor="projectFilter" className="text-xs">Lokasi Proyek</Label>
+                      <Select value={projectFilterForTeam} onValueChange={setProjectFilterForTeam}>
+                          <SelectTrigger><SelectValue placeholder="Pilih proyek..." /></SelectTrigger>
                           <SelectContent>
-                              {allPositions.filter(p => !selectedPositions.includes(p.name)).map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
+                              {allSites.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                           </SelectContent>
                       </Select>
-                      <Button type="button" variant="outline" onClick={addPosition} disabled={!positionToAdd}>
-                        <PlusCircle className="h-4 w-4" />
-                      </Button>
-                    </div>
-                     <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
-                        {selectedPositions.length > 0 ? (
-                            selectedPositions.map((pos) => (
-                            <Badge key={pos} variant="secondary" className="flex items-center gap-2">
-                                {pos}
-                                <button type="button" onClick={() => removePosition(pos)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
-                                    <Trash2 className="h-3 w-3 text-destructive" />
-                                </button>
-                            </Badge>
-                        ))
-                        ) : (
-                            <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
-                        )}
-                    </div>
-                </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Select value={positionToAdd} onValueChange={setPositionToAdd} disabled={!projectFilterForTeam}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Pilih jabatan..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {filteredPositions.map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" onClick={addPosition} disabled={!positionToAdd}>
+                      <PlusCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
+                   <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
+                      {selectedPositions.length > 0 ? (
+                          selectedPositions.map((pos) => (
+                          <Badge key={pos} variant="secondary" className="flex items-center gap-2">
+                              {pos}
+                              <button type="button" onClick={() => removePosition(pos)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
+                                  <Trash2 className="h-3 w-3 text-destructive" />
+                              </button>
+                          </Badge>
+                      ))
+                      ) : (
+                          <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
+                      )}
+                  </div>
+              </div>
             </div>
             
             {teamMembers.length > 0 && (

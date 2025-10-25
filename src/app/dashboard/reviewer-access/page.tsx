@@ -1,10 +1,12 @@
 
+
 import { getEmployees } from '@/actions/employees';
 import ReviewerAccessClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
 import { getUsers } from '@/actions/users';
 import { redirect } from 'next/navigation';
 import { getPositions } from '@/actions/positions';
+import { getSites } from '@/actions/sites';
 import type { Employee } from '@/lib/types';
 
 
@@ -14,10 +16,11 @@ export default async function ReviewerAccessPage() {
         redirect('/dashboard');
     }
 
-    const [allEmployees, allPositions, allUsers] = await Promise.all([
+    const [allEmployees, allPositions, allUsers, allSites] = await Promise.all([
         getEmployees(),
         getPositions(),
         getUsers(),
+        getSites(),
     ]);
     
     // Filter users who can be leaders (reviewers)
@@ -46,5 +49,6 @@ export default async function ReviewerAccessPage() {
               allPositions={allPositions} 
               teams={teams}
               leaders={leaders}
+              allSites={allSites}
            />;
 }
