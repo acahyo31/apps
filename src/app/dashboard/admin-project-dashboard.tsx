@@ -4,13 +4,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { getEmployees } from '@/actions/employees';
-import { getPurchaseRequests } from '@/actions/purchasing';
-import { getLeaveRequests } from '@/actions/leave';
-import { getSite } from '@/actions/sites';
+import { getSite, getSitesByIds } from '@/actions/sites';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { User, Employee, PurchaseRequest, Site, LeaveRequest, WarehouseItem, AttendanceRecord } from '@/lib/types';
+import type { User, Employee, PurchaseRequest, Site, LeaveRequest, WarehouseItem, AttendanceRecord, EmployeeWithPosition } from '@/lib/types';
 import { Building, Users, UserPlus, ListChecks, UserRound, Search } from 'lucide-react';
 import NewPurchaseRequestForm from './new-purchase-request-form';
 import ProjectPurchaseRequests from './project-purchase-requests';
@@ -20,19 +17,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { differenceInDays } from 'date-fns';
-import { getWarehouseItems } from '@/actions/warehouse';
-import { getAttendanceByPeriod } from '@/actions/attendance';
 import ProjectAttendanceForm from './project-attendance-form';
 import ProjectAttendanceHistory from './project-attendance-history';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import EmployeeProfileClientPage from './employees/[id]/client-page';
-import type { EmployeeWithPosition } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
-type DashboardData = {
+export type ProjectDashboardData = {
     site: Site | null;
     employees: Employee[];
     purchaseRequests: PurchaseRequest[];
@@ -40,96 +34,37 @@ type DashboardData = {
     leaveRecommendation: (Employee & { daysActive: number })[];
     warehouseItems: WarehouseItem[];
     attendanceRecords: AttendanceRecord[];
-}
+};
 
-async function getProjectDashboardData(siteId?: string, shiftName?: string): Promise<DashboardData> {
-    if (!siteId) {
-        return { site: null, employees: [], purchaseRequests: [], employeesByPosition: [], leaveRecommendation: [], warehouseItems: [], attendanceRecords: [] };
-    }
-    
-    const currentPeriod = new Date().toISOString().slice(0, 7);
-    
-    // Fetch all leave requests to ensure accurate calculation regardless of site filter
-    const [site, employees, purchaseRequests, allLeaveRequests, warehouseItems, attendanceRecords] = await Promise.all([
-        getSite(siteId),
-        getEmployees({ siteId, shiftName }),
-        getPurchaseRequests({ siteId }),
-        getLeaveRequests({}), 
-        getWarehouseItems(),
-        getAttendanceByPeriod(currentPeriod, { siteId })
-    ]);
-    
-    const employeeIds = new Set(employees.map(e => e.id));
-
-    const employeesByPosition = employees.reduce((acc, emp) => {
-        const position = emp.position || 'Unassigned';
-        const existing = acc.find(item => item.name === position);
-        if (existing) {
-            existing.value += 1;
-        } else {
-            acc.push({ name: position, value: 1 });
-        }
-        return acc;
-    }, [] as { name: string, value: number }[]);
-    
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const leaveRecommendation = employees
-        .filter(emp => emp.employeeStatus === 'active')
-        .map(emp => {
-            const lastApprovedLeave = allLeaveRequests
-                .filter(req => req.employeeId === emp.id && req.status === 'Approved')
-                .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())[0];
-            
-            const referenceDate = lastApprovedLeave ? new Date(lastApprovedLeave.endDate) : (emp.contractStartDate ? new Date(emp.contractStartDate) : null);
-
-            if (!referenceDate) return null;
-
-            const daysActive = differenceInDays(today, referenceDate);
-            return { ...emp, daysActive };
-        })
-        .filter((emp): emp is Employee & { daysActive: number } => emp !== null && emp.daysActive >= 120);
-
-
-    return {
-        site,
-        employees,
-        purchaseRequests,
-        employeesByPosition: employeesByPosition.sort((a,b) => b.value - a.value),
-        leaveRecommendation,
-        warehouseItems,
-        attendanceRecords
-    };
-}
-
-export default function AdminProjectDashboard({ user, assignedSites, currentProjectId }: { user: User, assignedSites: Site[], currentProjectId?: string }) {
+export default function AdminProjectDashboard({ 
+    user, 
+    assignedSites: initialAssignedSites, 
+    initialData
+}: { 
+    user: User, 
+    assignedSites: Site[],
+    initialData: ProjectDashboardData
+}) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
-    const [data, setData] = useState<DashboardData | null>(null);
-    const [selectedProjectId, setSelectedProjectId] = useState(currentProjectId || assignedSites[0]?.id || '');
+    
+    const [assignedSites, setAssignedSites] = useState(initialAssignedSites);
+    const [data, setData] = useState<ProjectDashboardData | null>(initialData);
+    const [selectedProjectId, setSelectedProjectId] = useState(initialData.site?.id || '');
+    
     const [searchTerm, setSearchTerm] = useState('');
     const [foundEmployee, setFoundEmployee] = useState<EmployeeWithPosition | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
-
     
     useEffect(() => {
-        const fetchData = async () => {
-            if (selectedProjectId) {
-                const shiftFilter = user.shiftAccess === 'assigned' ? user.shiftName : undefined;
-                const dashboardData = await getProjectDashboardData(selectedProjectId, shiftFilter);
-                setData(dashboardData);
-            } else {
-                setData({ site: null, employees: [], purchaseRequests: [], employeesByPosition: [], leaveRecommendation: [], warehouseItems: [], attendanceRecords: [] });
-            }
-        };
-
-        fetchData();
-    }, [selectedProjectId, user]);
+        // This effect will run when the projectId in the URL changes,
+        // as the parent page will refetch data and pass it down, causing a re-render.
+        setData(initialData);
+        setSelectedProjectId(initialData.site?.id || '');
+    }, [initialData]);
 
     const handleProjectChange = (projectId: string) => {
-        setSelectedProjectId(projectId);
         const params = new URLSearchParams(searchParams.toString());
         params.set('projectId', projectId);
         router.push(`/dashboard?${params.toString()}`);
@@ -176,7 +111,8 @@ export default function AdminProjectDashboard({ user, assignedSites, currentProj
                     <CardTitle>Memuat Data Proyek...</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p>Silakan tunggu...</p>
+                    <Skeleton className="h-8 w-1/2" />
+                    <Skeleton className="h-4 w-1/3 mt-2" />
                 </CardContent>
             </Card>
         )

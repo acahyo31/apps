@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Users, CalendarOff, UserCheck, Clock, UserX, LogOut, CircleSlash, ListChecks, UserRound, AlertOctagon, UserPlus } from 'lucide-react';
 import { getEmployees } from '@/actions/employees';
 import { getLeaveRequests } from '@/actions/leave';
-import type { Employee, ViolationRecord } from '@/lib/types';
+import type { Employee, ViolationRecord, User, Site, PurchaseRequest, WarehouseItem, AttendanceRecord } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -21,10 +21,10 @@ import { DashboardClock } from './client-page';
 import { getSettings } from '@/actions/settings';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
-import AdminProjectDashboard from './admin-project-dashboard';
+import AdminProjectDashboard, { type ProjectDashboardData } from './admin-project-dashboard';
 import PurchasingDashboard from './purchasing-dashboard';
 import AttendanceAdminDashboard from './attendance-admin-dashboard';
-import { getSitesByIds } from '@/actions/sites';
+import { getSitesByIds, getSite } from '@/actions/sites';
 import { getViolationRecords } from '@/actions/violations';
 import { format, getMonth, getYear, differenceInDays, addMonths, isValid } from 'date-fns';
 import ViolationChart from './violation-chart';
@@ -34,6 +34,68 @@ import DisciplinaryDashboard from './disciplinary-dashboard';
 import QuickEmployeeSearch from './quick-employee-search';
 import RecruitmentDashboard from './recruitment-dashboard';
 import OperationalDashboard from './operational-dashboard';
+import { getPurchaseRequests } from '@/actions/purchasing';
+import { getWarehouseItems } from '@/actions/warehouse';
+import { getAttendanceByPeriod } from '@/actions/attendance';
+
+async function getAdminProjectDashboardData(siteId?: string, shiftName?: string): Promise<ProjectDashboardData> {
+    if (!siteId) {
+        return { site: null, employees: [], purchaseRequests: [], employeesByPosition: [], leaveRecommendation: [], warehouseItems: [], attendanceRecords: [] };
+    }
+    
+    const currentPeriod = new Date().toISOString().slice(0, 7);
+    
+    const [site, employees, purchaseRequests, allLeaveRequests, warehouseItems, attendanceRecords] = await Promise.all([
+        getSite(siteId),
+        getEmployees({ siteId, shiftName }),
+        getPurchaseRequests({ siteId }),
+        getLeaveRequests({}), 
+        getWarehouseItems(),
+        getAttendanceByPeriod(currentPeriod, { siteId })
+    ]);
+    
+    const employeesByPosition = employees.reduce((acc, emp) => {
+        const position = emp.position || 'Unassigned';
+        const existing = acc.find(item => item.name === position);
+        if (existing) {
+            existing.value += 1;
+        } else {
+            acc.push({ name: position, value: 1 });
+        }
+        return acc;
+    }, [] as { name: string, value: number }[]);
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const leaveRecommendation = employees
+        .filter(emp => emp.employeeStatus === 'active')
+        .map(emp => {
+            const lastApprovedLeave = allLeaveRequests
+                .filter(req => req.employeeId === emp.id && req.status === 'Approved')
+                .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime())[0];
+            
+            const referenceDate = lastApprovedLeave ? new Date(lastApprovedLeave.endDate) : (emp.contractStartDate ? new Date(emp.contractStartDate) : null);
+
+            if (!referenceDate) return null;
+
+            const daysActive = differenceInDays(today, referenceDate);
+            return { ...emp, daysActive };
+        })
+        .filter((emp): emp is Employee & { daysActive: number } => emp !== null && emp.daysActive >= 120);
+
+
+    return {
+        site,
+        employees,
+        purchaseRequests,
+        employeesByPosition: employeesByPosition.sort((a,b) => b.value - a.value),
+        leaveRecommendation,
+        warehouseItems,
+        attendanceRecords
+    };
+}
+
 
 async function getDashboardData(user: any) {
     const siteIdsForFilter = (user.role === 'HR' || user.role === 'Administrator') ? undefined : user.siteIds;
@@ -186,7 +248,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     // If user is Admin Proyek, show their specific dashboard
     if (user.role === 'Admin Proyek') {
         const assignedSites = user.siteIds ? await getSitesByIds(user.siteIds) : [];
-        return <AdminProjectDashboard user={user} assignedSites={assignedSites} currentProjectId={searchParams.projectId} />;
+        const currentProjectId = searchParams.projectId || assignedSites[0]?.id;
+        const shiftFilter = user.shiftAccess === 'assigned' ? user.shiftName : undefined;
+        const dashboardData = await getAdminProjectDashboardData(currentProjectId, shiftFilter);
+
+        return <AdminProjectDashboard user={user} assignedSites={assignedSites} initialData={dashboardData} />;
     }
 
     // If user is Purchasing, show their dashboard
@@ -429,5 +495,3 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
         </div>
     );
 }
-
-    
