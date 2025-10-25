@@ -1,81 +1,133 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ProjectStats } from './page';
-import { Users, UserCheck, UserX, UserRoundSearch, Briefcase } from 'lucide-react';
+import { Users, UserCheck, UserX, UserRoundSearch, Briefcase, Phone, UserSquare, Eye } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 
 export default function ManagementDashboardClient({ projectStats }: { projectStats: ProjectStats[] }) {
+  const [selectedProject, setSelectedProject] = useState<ProjectStats | null>(null);
+
+  const formatPhoneNumberForWhatsApp = (phone?: string) => {
+    if (!phone) return '';
+    // Remove non-numeric characters and ensure it starts with '62'
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('0')) {
+      cleaned = '62' + cleaned.substring(1);
+    } else if (!cleaned.startsWith('62')) {
+      cleaned = '62' + cleaned;
+    }
+    return `https://wa.me/${cleaned}`;
+  };
 
   return (
-    <div className="space-y-6">
-        <Accordion type="single" collapsible className="w-full space-y-4" defaultValue={projectStats.length > 0 ? projectStats[0].site.id : undefined}>
-            {projectStats.length > 0 ? (
-                projectStats.map(({ site, stats }) => (
-                     <Card key={site.id}>
-                        <AccordionItem value={site.id} className="border-b-0">
-                           <AccordionTrigger className="p-6 hover:no-underline">
-                                <div className="flex items-center gap-4 text-left">
-                                     <div className="bg-muted p-3 rounded-lg">
-                                        <Briefcase className="h-6 w-6 text-muted-foreground" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-lg font-bold">{site.name}</h3>
-                                        <p className="text-sm text-muted-foreground">{(stats.active + stats.separated + stats.pending)} Total Karyawan</p>
-                                    </div>
-                                </div>
-                            </AccordionTrigger>
-                            <AccordionContent>
-                               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 p-6 pt-0">
-                                  <Card>
-                                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                          <CardTitle className="text-sm font-medium">Karyawan Aktif</CardTitle>
-                                          <UserCheck className="h-4 w-4 text-muted-foreground" />
-                                      </CardHeader>
-                                      <CardContent>
-                                          <div className="text-2xl font-bold">{stats.active}</div>
-                                      </CardContent>
-                                  </Card>
-                                   <Card>
-                                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                          <CardTitle className="text-sm font-medium">Karyawan Resign/PHK</CardTitle>
-                                          <UserX className="h-4 w-4 text-muted-foreground" />
-                                      </CardHeader>
-                                      <CardContent>
-                                          <div className="text-2xl font-bold">{stats.separated}</div>
-                                      </CardContent>
-                                  </Card>
-                                  <Card>
-                                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                          <CardTitle className="text-sm font-medium">Karyawan Pending</CardTitle>
-                                          <UserRoundSearch className="h-4 w-4 text-muted-foreground" />
-                                      </CardHeader>
-                                      <CardContent>
-                                          <div className="text-2xl font-bold">{stats.pending}</div>
-                                      </CardContent>
-                                  </Card>
-                               </div>
-                            </AccordionContent>
-                        </AccordionItem>
-                     </Card>
-                ))
-            ) : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Tidak Ada Data Proyek</CardTitle>
-                        <CardDescription>Tidak ada data statistik proyek yang dapat ditampilkan untuk Anda saat ini.</CardDescription>
-                    </CardHeader>
-                </Card>
-            )}
-        </Accordion>
-    </div>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>Statistik Proyek</CardTitle>
+          <CardDescription>Klik "Lihat Detail" untuk melihat informasi lengkap setiap proyek.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {projectStats.length > 0 ? (
+            projectStats.map(({ site, stats }) => (
+              <Card key={site.id} className="flex flex-col justify-between">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Briefcase className="h-5 w-5 text-muted-foreground" />
+                    {site.name}
+                  </CardTitle>
+                  <CardDescription>{(stats.active + stats.separated + stats.pending)} Total Karyawan</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow space-y-2 text-sm">
+                   <div className="flex justify-between items-center">
+                        <span className="flex items-center gap-2 text-green-600">
+                           <UserCheck className="h-4 w-4" /> Aktif
+                        </span>
+                        <span className="font-bold">{stats.active}</span>
+                   </div>
+                   <div className="flex justify-between items-center">
+                        <span className="flex items-center gap-2 text-red-600">
+                           <UserX className="h-4 w-4" /> Keluar
+                        </span>
+                        <span className="font-bold">{stats.separated}</span>
+                   </div>
+                   <div className="flex justify-between items-center">
+                        <span className="flex items-center gap-2 text-yellow-600">
+                            <UserRoundSearch className="h-4 w-4" /> Pending
+                        </span>
+                       <span className="font-bold">{stats.pending}</span>
+                   </div>
+                </CardContent>
+                <div className="p-4 pt-0">
+                  <Button variant="outline" className="w-full" onClick={() => setSelectedProject({ site, stats })}>
+                    <Eye className="mr-2 h-4 w-4" /> Lihat Detail
+                  </Button>
+                </div>
+              </Card>
+            ))
+          ) : (
+            <div className="col-span-full text-center text-muted-foreground py-10">
+              Tidak ada data proyek untuk ditampilkan.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
+      <Dialog open={!!selectedProject} onOpenChange={(isOpen) => !isOpen && setSelectedProject(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Briefcase className="h-5 w-5" /> {selectedProject?.site.name}
+            </DialogTitle>
+            <DialogDescription>Detail informasi proyek dan kontak.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs">PIC Proyek</Label>
+                    <p className="font-semibold">{selectedProject?.site.picName || 'N/A'}</p>
+                  </div>
+                  {selectedProject?.site.picContact && (
+                    <Button asChild size="sm">
+                      <a href={formatPhoneNumberForWhatsApp(selectedProject.site.picContact)} target="_blank" rel="noopener noreferrer">
+                        <Phone className="mr-2 h-4 w-4" /> Hubungi
+                      </a>
+                    </Button>
+                  )}
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs">Pengawas</Label>
+              {selectedProject?.site.supervisors && selectedProject.site.supervisors.length > 0 ? (
+                <ul className="list-disc list-inside pl-2 mt-1 space-y-1 text-sm">
+                  {selectedProject.site.supervisors.map(s => <li key={s.id}>{s.name}</li>)}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Tidak ada data pengawas.</p>
+              )}
+            </div>
+            <div className="border-t pt-4">
+              <Label className="text-xs">Total Karyawan Aktif</Label>
+              <p className="text-2xl font-bold">{selectedProject?.stats.active}</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedProject(null)}>Tutup</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
