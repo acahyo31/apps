@@ -34,14 +34,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
+type Team = {
+  leader: Employee;
+  members: Employee[];
+}
 
 export default function ReviewerAccessClientPage({
   allEmployees,
   allPositions,
+  teams: initialTeams,
 }: {
   allEmployees: Employee[],
   allPositions: Position[],
+  teams: Team[],
 }) {
   const [teamLeader, setTeamLeader] = useState<Employee | null>(null);
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
@@ -88,119 +108,176 @@ export default function ReviewerAccessClientPage({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
-        <CardDescription>
-          Tentukan Team Leader dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 border rounded-lg">
-            <div className="space-y-2">
-                <Label className="flex items-center gap-2 font-semibold">
-                    <Users className="h-5 w-5" /> Pilih Team Leader
-                </Label>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button variant="outline" role="combobox" className="w-full justify-between">
-                            {teamLeader ? teamLeader.name : "Pilih Team Leader..."}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[400px] p-0">
-                        <Command>
-                            <CommandInput placeholder="Cari nama atau NIK..." />
-                            <CommandList>
-                                <CommandEmpty>Tidak ada karyawan ditemukan.</CommandEmpty>
-                                <CommandGroup>
-                                    {allEmployees.map((employee) => (
-                                        <CommandItem
-                                            key={employee.id}
-                                            value={`${employee.name} ${employee.nik}`}
-                                            onSelect={() => setTeamLeader(employee)}
-                                        >
-                                            <Check className={cn("mr-2 h-4 w-4", teamLeader?.id === employee.id ? "opacity-100" : "opacity-0")} />
-                                            {employee.name}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            </div>
-            <div className="space-y-2">
-                <Label className="flex items-center gap-2 font-semibold">
-                    <Briefcase className="h-5 w-5" /> Pilih Jabatan Anggota Tim
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Select value={positionToAdd} onValueChange={setPositionToAdd}>
-                      <SelectTrigger>
-                          <SelectValue placeholder="Pilih jabatan..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                          {allPositions.filter(p => !selectedPositions.includes(p.name)).map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
-                      </SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" onClick={addPosition} disabled={!positionToAdd}>
-                    <PlusCircle className="h-4 w-4" />
-                  </Button>
-                </div>
-                 <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
-                    {selectedPositions.length > 0 ? (
-                        selectedPositions.map((pos) => (
-                        <Badge key={pos} variant="secondary" className="flex items-center gap-2">
-                            {pos}
-                            <button type="button" onClick={() => removePosition(pos)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
-                                <Trash2 className="h-3 w-3 text-destructive" />
-                            </button>
-                        </Badge>
-                    ))
-                    ) : (
-                        <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
-                    )}
-                </div>
-            </div>
-        </div>
-        
-        {teamMembers.length > 0 && (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Pratinjau Anggota Tim</CardTitle>
-                    <CardDescription>
-                        Berikut adalah daftar karyawan dengan jabatan yang dipilih, yang akan melapor ke <span className="font-bold">{teamLeader?.name || '...'}</span>.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ScrollArea className="h-48">
-                        <ul className="space-y-3">
-                            {teamMembers.map(member => (
-                                <li key={member.id} className="flex items-center gap-3">
-                                     <Avatar className="h-8 w-8">
-                                        <AvatarImage src={member.avatar} alt={member.name} />
-                                        <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-medium text-sm">{member.name}</p>
-                                        <p className="text-xs text-muted-foreground">{member.siteLocation}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </ScrollArea>
-                </CardContent>
-            </Card>
-        )}
-        
-        <div className="flex justify-end pt-4">
-            <Button onClick={handleSave} disabled={isSaving || !teamLeader || selectedPositions.length === 0}>
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Simpan Struktur Tim
-            </Button>
-        </div>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
+          <CardDescription>
+            Tentukan Team Leader dan anggota timnya berdasarkan jabatan. Karyawan akan dinilai oleh atasan yang diatur di sini.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 border rounded-lg">
+              <div className="space-y-2">
+                  <Label className="flex items-center gap-2 font-semibold">
+                      <Users className="h-5 w-5" /> Pilih Team Leader
+                  </Label>
+                  <Popover>
+                      <PopoverTrigger asChild>
+                          <Button variant="outline" role="combobox" className="w-full justify-between">
+                              {teamLeader ? teamLeader.name : "Pilih Team Leader..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                          <Command>
+                              <CommandInput placeholder="Cari nama atau NIK..." />
+                              <CommandList>
+                                  <CommandEmpty>Tidak ada karyawan ditemukan.</CommandEmpty>
+                                  <CommandGroup>
+                                      {allEmployees.map((employee) => (
+                                          <CommandItem
+                                              key={employee.id}
+                                              value={`${employee.name} ${employee.nik}`}
+                                              onSelect={() => setTeamLeader(employee)}
+                                          >
+                                              <Check className={cn("mr-2 h-4 w-4", teamLeader?.id === employee.id ? "opacity-100" : "opacity-0")} />
+                                              {employee.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+              </div>
+              <div className="space-y-2">
+                  <Label className="flex items-center gap-2 font-semibold">
+                      <Briefcase className="h-5 w-5" /> Pilih Jabatan Anggota Tim
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Select value={positionToAdd} onValueChange={setPositionToAdd}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Pilih jabatan..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {allPositions.filter(p => !selectedPositions.includes(p.name)).map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" onClick={addPosition} disabled={!positionToAdd}>
+                      <PlusCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
+                   <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
+                      {selectedPositions.length > 0 ? (
+                          selectedPositions.map((pos) => (
+                          <Badge key={pos} variant="secondary" className="flex items-center gap-2">
+                              {pos}
+                              <button type="button" onClick={() => removePosition(pos)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
+                                  <Trash2 className="h-3 w-3 text-destructive" />
+                              </button>
+                          </Badge>
+                      ))
+                      ) : (
+                          <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
+                      )}
+                  </div>
+              </div>
+          </div>
+          
+          {teamMembers.length > 0 && (
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Pratinjau Anggota Tim</CardTitle>
+                      <CardDescription>
+                          Berikut adalah daftar karyawan dengan jabatan yang dipilih, yang akan melapor ke <span className="font-bold">{teamLeader?.name || '...'}</span>.
+                      </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      <ScrollArea className="h-48">
+                          <ul className="space-y-3">
+                              {teamMembers.map(member => (
+                                  <li key={member.id} className="flex items-center gap-3">
+                                       <Avatar className="h-8 w-8">
+                                          <AvatarImage src={member.avatar} alt={member.name} />
+                                          <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <div>
+                                          <p className="font-medium text-sm">{member.name}</p>
+                                          <p className="text-xs text-muted-foreground">{member.siteLocation}</p>
+                                      </div>
+                                  </li>
+                              ))}
+                          </ul>
+                      </ScrollArea>
+                  </CardContent>
+              </Card>
+          )}
+          
+          <div className="flex justify-end pt-4">
+              <Button onClick={handleSave} disabled={isSaving || !teamLeader || selectedPositions.length === 0}>
+                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Simpan Struktur Tim
+              </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-      </CardContent>
-    </Card>
+       <Card>
+        <CardHeader>
+          <CardTitle>Struktur Tim Saat Ini</CardTitle>
+          <CardDescription>Daftar semua tim yang telah diatur.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="single" collapsible className="w-full">
+            {initialTeams.length > 0 ? (
+              initialTeams.map(({ leader, members }) => (
+                <AccordionItem value={leader.id} key={leader.id}>
+                  <AccordionTrigger>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9">
+                        <AvatarImage src={leader.avatar} alt={leader.name} />
+                        <AvatarFallback>{leader.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-semibold">{leader.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {members.length} anggota tim
+                        </div>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Nama Anggota</TableHead>
+                          <TableHead>Jabatan</TableHead>
+                          <TableHead>Proyek</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {members.map((member) => (
+                          <TableRow key={member.id}>
+                            <TableCell>{member.name}</TableCell>
+                            <TableCell>{member.positions?.join(', ')}</TableCell>
+                            <TableCell>{member.siteLocation}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </AccordionContent>
+                </AccordionItem>
+              ))
+            ) : (
+              <div className="text-center text-muted-foreground p-8">
+                Belum ada struktur tim yang diatur.
+              </div>
+            )}
+          </Accordion>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
+
