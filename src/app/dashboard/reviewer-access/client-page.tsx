@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -27,7 +27,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { updateTeamStructure, removeTeamStructure } from '@/actions/users';
 import type { Employee, Position, User } from '@/lib/types';
-import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Save, Users, Briefcase, PlusCircle, Trash2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -69,7 +69,7 @@ type Team = {
 export default function ReviewerAccessClientPage({
   allEmployees,
   allPositions,
-  teams: initialTeams,
+  teams: initialTeamsData,
   leaders,
 }: {
   allEmployees: Employee[],
@@ -77,6 +77,7 @@ export default function ReviewerAccessClientPage({
   teams: Team[],
   leaders: User[],
 }) {
+  const [teams, setTeams] = useState<Team[]>(initialTeamsData);
   const [teamLeader, setTeamLeader] = useState<User | null>(null);
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
   const [positionToAdd, setPositionToAdd] = useState('');
@@ -84,6 +85,8 @@ export default function ReviewerAccessClientPage({
   const { toast } = useToast();
   const currentUser = useUser();
   const router = useRouter();
+  const formRef = useRef<HTMLDivElement>(null);
+
 
   const teamMembers = useMemo(() => {
     if (selectedPositions.length === 0) return [];
@@ -101,6 +104,13 @@ export default function ReviewerAccessClientPage({
 
   const removePosition = (positionName: string) => {
       setSelectedPositions(selectedPositions.filter(p => p !== positionName));
+  };
+  
+  const handleEditTeam = (team: Team) => {
+    setTeamLeader(team.leader);
+    const memberPositions = new Set(team.members.flatMap(m => m.positions || []));
+    setSelectedPositions(Array.from(memberPositions));
+    formRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
 
@@ -127,8 +137,8 @@ export default function ReviewerAccessClientPage({
     startSaving(async () => {
         try {
             await removeTeamStructure(leaderId);
+            setTeams(prev => prev.filter(team => team.leader.id !== leaderId));
             toast({ title: 'Sukses!', description: 'Struktur tim telah dihapus.'});
-            router.refresh();
         } catch (error) {
              toast({ variant: 'destructive', title: 'Error', description: 'Gagal menghapus struktur tim.' });
         }
@@ -142,7 +152,7 @@ export default function ReviewerAccessClientPage({
   return (
     <div className="space-y-6">
       {canManageTeams && (
-        <Card>
+        <Card ref={formRef}>
           <CardHeader>
             <CardTitle>Atur Struktur Tim & Penilaian</CardTitle>
             <CardDescription>
@@ -264,46 +274,51 @@ export default function ReviewerAccessClientPage({
         </CardHeader>
         <CardContent>
           <Accordion type="single" collapsible className="w-full">
-            {initialTeams.length > 0 ? (
-              initialTeams.map(({ leader, members }) => (
-                <AccordionItem value={leader.id} key={leader.id}>
+            {teams.length > 0 ? (
+              teams.map((team) => (
+                <AccordionItem value={team.leader.id} key={team.leader.id}>
                     <div className="flex items-center border-b">
                         <AccordionTrigger className="flex-1 py-3 hover:no-underline">
                             <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
-                                <AvatarImage src={leader.avatar} alt={leader.name} />
-                                <AvatarFallback>{leader.name?.charAt(0)}</AvatarFallback>
+                                <AvatarImage src={team.leader.avatar} alt={team.leader.name} />
+                                <AvatarFallback>{team.leader.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <div className="font-semibold">{leader.name} <span className="text-sm font-normal text-muted-foreground">({leader.reviewerRole})</span></div>
+                                <div className="font-semibold">{team.leader.name} <span className="text-sm font-normal text-muted-foreground">({team.leader.reviewerRole})</span></div>
                                 <div className="text-sm text-muted-foreground">
-                                {members.length} anggota tim
+                                {team.members.length} anggota tim
                                 </div>
                             </div>
                             </div>
                         </AccordionTrigger>
                         {canManageTeams && (
-                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="mr-4 text-destructive hover:bg-destructive/10">
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Hapus Tim Ini?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Aksi ini akan menghapus {leader.name} sebagai atasan untuk {members.length} anggotanya. Ini tidak bisa dibatalkan.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Batal</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleDeleteTeam(leader.id)} disabled={isSaving}>
-                                             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Hapus
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
+                            <div className="flex items-center pr-4">
+                               <Button variant="ghost" size="icon" className="mr-2 h-8 w-8" onClick={() => handleEditTeam(team)}>
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 w-8">
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Hapus Tim Ini?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Aksi ini akan menghapus {team.leader.name} sebagai atasan untuk {team.members.length} anggotanya. Ini tidak bisa dibatalkan.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Batal</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleDeleteTeam(team.leader.id)} disabled={isSaving}>
+                                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Hapus
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
                         )}
                     </div>
                   <AccordionContent>
@@ -316,7 +331,7 @@ export default function ReviewerAccessClientPage({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {members.map((member) => (
+                        {team.members.map((member) => (
                           <TableRow key={member.id}>
                             <TableCell>{member.name}</TableCell>
                             <TableCell>{member.positions?.join(', ')}</TableCell>
