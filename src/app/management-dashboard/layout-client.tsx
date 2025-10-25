@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Link from "next/link";
@@ -162,7 +163,7 @@ export default function ManagementClientLayout({
       
       {/* --- Mobile Bottom Navigation --- */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-background border-t border-border shadow-t-lg z-50">
-        <div className="flex justify-around items-center h-full">
+        <div className="grid grid-cols-3 h-full">
           {navItems.map(item => (
             <BottomNavItem
               key={item.id}
