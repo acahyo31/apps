@@ -27,6 +27,7 @@ import {
   ClipboardEdit,
   Book,
   ShieldAlert,
+  UserPlus,
 } from "lucide-react";
 import type { AppSettings, User, Role } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -38,6 +39,7 @@ const getNavItems = (lang: 'id' | 'en') => [
   { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Catatan Kerja" },
   { id: 'team-review', href: "/management-dashboard/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
   { id: 'incidents', href: "/management-dashboard/incidents", icon: ShieldAlert, label: "Insiden & Pelanggaran" },
+  { id: 'recruitment-stats', href: "/management-dashboard/recruitment-stats", icon: UserPlus, label: "Statistik Rekrutmen" },
 ];
 
 const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
@@ -164,7 +166,7 @@ export default function ManagementClientLayout({
       
       {/* --- Mobile Bottom Navigation --- */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-background border-t border-border shadow-t-lg z-50">
-        <div className="grid grid-cols-4 h-full">
+        <div className="grid grid-cols-5 h-full">
           {navItems.map(item => (
             <BottomNavItem
               key={item.id}
