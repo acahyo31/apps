@@ -45,7 +45,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   const [activeTab, setActiveTab] = useState<ActiveTab>('Status');
 
   // Attendance state
-  const [attendanceType, setAttendanceType] = useState<'check-in' | 'check-out'>('check-in');
+  const [attendanceType, setAttendanceType] = useState<'Masuk' | 'Pulang' | 'Izin' | 'Sakit'>('Masuk');
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -53,6 +53,8 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   const [permissionError, setPermissionError] = useState<string | null>(null);
   const [history, setHistory] = useState(initialHistory);
   const [isClient, setIsClient] = useState(false);
+  const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
+  const [keterangan, setKeterangan] = useState('');
 
   // P2H state
   const [p2hUnit, setP2hUnit] = useState('');
@@ -75,13 +77,15 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   const [routeStatus, setRouteStatus] = useState<'pengantaran' | 'penjemputan' | 'standby'>('standby');
   const [routeNotes, setRouteNotes] = useState('');
 
+  const needsPhoto = attendanceType === 'Masuk' || attendanceType === 'Pulang';
+  const needsKeterangan = attendanceType === 'Izin' || attendanceType === 'Sakit';
+
   useEffect(() => {
     setIsClient(true);
     let isMounted = true;
 
-    const requestPermissions = async () => {
-        // Request Camera Permission
-        if (activeTab === 'Absen') {
+    const requestCamera = async () => {
+        if (needsPhoto) {
             try {
                 if (!navigator.mediaDevices) {
                      if(isMounted) setPermissionError('Perangkat media tidak didukung browser ini.');
@@ -95,10 +99,13 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                 if(isMounted) setHasCameraPermission(true);
             } catch (error) {
                 console.error('Error accessing camera:', error);
-                if(isMounted) setHasCameraPermission(false);
+                if(isMounted) {
+                    setHasCameraPermission(false);
+                    setPermissionError('Akses Kamera dibutuhkan. Mohon aktifkan di pengaturan browser Anda.');
+                }
             }
         } else {
-             // Stop camera stream when not on Absen tab
+             // Stop camera stream when not on a tab that needs it
             if (videoRef.current && videoRef.current.srcObject) {
                 const stream = videoRef.current.srcObject as MediaStream;
                 stream.getTracks().forEach(track => track.stop());
@@ -106,7 +113,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
         }
     };
     
-    requestPermissions();
+    requestCamera();
 
     return () => {
         isMounted = false;
@@ -115,11 +122,10 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
             stream.getTracks().forEach(track => track.stop());
         }
     }
-  }, [activeTab]);
+  }, [activeTab, needsPhoto]);
   
   useEffect(() => {
       let isMounted = true;
-      // Request Location Permission
       try {
             if (!navigator.geolocation) {
               if(isMounted) setLocationError('Geolocation tidak didukung browser ini.');
@@ -149,38 +155,31 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
       return () => { isMounted = false; }
   }, []);
 
-  useEffect(() => {
-    if (activeTab === 'Absen' && !hasCameraPermission && locationError) {
-        setPermissionError('Akses Kamera dan Lokasi dibutuhkan untuk menggunakan portal ini. Mohon perbarui izin di pengaturan browser Anda.');
-    } else if (activeTab === 'Absen' && !hasCameraPermission) {
-        setPermissionError('Akses Kamera dibutuhkan. Mohon aktifkan di pengaturan browser Anda.');
-    } else if (locationError) {
-        setPermissionError(locationError);
-    } else {
-        setPermissionError(null);
-    }
-  }, [hasCameraPermission, locationError, activeTab]);
+  const takePicture = () => {
+    if (!videoRef.current) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    const dataUri = canvas.toDataURL('image/jpeg');
+    setPhotoDataUri(dataUri);
+  }
 
   const handleAttendanceSubmit = () => {
     if (!location) {
         toast({ variant: 'destructive', title: 'Error', description: 'Lokasi tidak ditemukan.' });
         return;
     }
-    if (!videoRef.current) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Kamera tidak siap.' });
+    if (needsPhoto && !photoDataUri) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Foto selfie wajib diambil untuk absen masuk/pulang.' });
         return;
     }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const context = canvas.getContext('2d');
-    if (!context) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Gagal mengambil gambar.' });
+    if (needsKeterangan && !keterangan) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Keterangan wajib diisi untuk izin/sakit.' });
         return;
     }
-    context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-    const photoDataUri = canvas.toDataURL('image/jpeg');
 
     startTransition(async () => {
       const result = await submitDriverAttendance({
@@ -189,7 +188,8 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
         type: attendanceType,
         latitude: location.latitude,
         longitude: location.longitude,
-        photoDataUri,
+        photoDataUri: photoDataUri || undefined,
+        keterangan: keterangan || undefined,
       });
 
       if (result.success) {
@@ -202,9 +202,12 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
             type: attendanceType,
             latitude: location.latitude,
             longitude: location.longitude,
-            photoUrl: photoDataUri,
+            photoUrl: photoDataUri || undefined,
+            keterangan: keterangan || undefined,
         };
         setHistory(prev => [newRecord, ...prev]);
+        setPhotoDataUri(null);
+        setKeterangan('');
       } else {
         toast({ variant: 'destructive', title: 'Error', description: result.message });
       }
@@ -365,6 +368,16 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
     );
   };
 
+  const getTypeVariant = (type: string) => {
+    switch (type) {
+        case 'Masuk': return 'default';
+        case 'Pulang': return 'secondary';
+        case 'Izin': return 'outline';
+        case 'Sakit': return 'destructive';
+        default: return 'default';
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -414,7 +427,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                             <Input placeholder="e.g., Menuju lokasi A" value={routeNotes} onChange={e => setRouteNotes(e.target.value)} />
                         </div>
                     </div>
-                     <Button className="w-full sm:w-auto" onClick={handleRouteStatusSubmit} disabled={isPending || !location}>
+                     <Button className="w-full sm:w-auto" onClick={handleRouteStatusSubmit} disabled={isPending || !!locationError}>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                         Kirim Status Rute
                     </Button>
@@ -430,31 +443,50 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                     <CardDescription>Absen masuk atau pulang kerja dari lokasi Anda.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {isClient && (
+                    {needsPhoto && isClient && !photoDataUri && (
                         <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
                     )}
-                    {!isClient && (
+                    {needsPhoto && photoDataUri && (
+                         <div className="relative w-full aspect-video">
+                            <Image src={photoDataUri} alt="Selfie Preview" layout="fill" className="object-cover rounded-md" />
+                        </div>
+                    )}
+                    {!isClient && needsPhoto && (
                       <div className="w-full aspect-video rounded-md bg-muted flex items-center justify-center">
                         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                       </div>
                     )}
                     <div className="space-y-2">
                       <Label>Tipe Absen</Label>
-                      <Select value={attendanceType} onValueChange={(v) => setAttendanceType(v as any)}>
+                      <Select value={attendanceType} onValueChange={(v) => {setAttendanceType(v as any); setPhotoDataUri(null);}}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="check-in">Absen Masuk</SelectItem>
-                          <SelectItem value="check-out">Absen Pulang</SelectItem>
+                          <SelectItem value="Masuk">Absen Masuk</SelectItem>
+                          <SelectItem value="Pulang">Absen Pulang</SelectItem>
+                           <SelectItem value="Izin">Izin</SelectItem>
+                          <SelectItem value="Sakit">Sakit</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
+                    {needsPhoto && (
+                         <Button variant="outline" className="w-full" onClick={takePicture} disabled={!hasCameraPermission}>
+                            <Camera className="mr-2 h-4 w-4" />
+                            {photoDataUri ? 'Ambil Ulang Foto' : 'Ambil Foto'}
+                        </Button>
+                    )}
+                     {needsKeterangan && (
+                        <div className="space-y-2">
+                            <Label htmlFor="keterangan">Keterangan</Label>
+                            <Textarea id="keterangan" placeholder="Contoh: Izin urusan keluarga." value={keterangan} onChange={e => setKeterangan(e.target.value)} />
+                        </div>
+                    )}
                     <div className="text-xs text-muted-foreground flex items-center gap-2">
                         <MapPin className="h-4 w-4" />
                         {location ? `Lokasi: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}` : 'Mencari lokasi...'}
                     </div>
-                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || !hasCameraPermission || !location}>
-                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
-                        Ambil Foto & Kirim Absen
+                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || !!locationError}>
+                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                        Kirim Absensi
                     </Button>
                   </CardContent>
                 </Card>
@@ -469,6 +501,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                                 <TableRow>
                                     <TableHead>Waktu</TableHead>
                                     <TableHead>Tipe</TableHead>
+                                    <TableHead>Keterangan</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -477,15 +510,22 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                                         <TableRow key={rec.id}>
                                             <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM, HH:mm') : "..."}</TableCell>
                                             <TableCell>
-                                                <Badge variant={rec.type === 'check-in' ? 'default' : 'secondary'}>
-                                                    {rec.type === 'check-in' ? 'Masuk' : 'Pulang'}
+                                                <Badge variant={getTypeVariant(rec.type)}>
+                                                    {rec.type}
                                                 </Badge>
+                                            </TableCell>
+                                            <TableCell>
+                                                {rec.photoUrl ? (
+                                                    <a href={rec.photoUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs">Lihat Foto</a>
+                                                ) : (
+                                                    rec.keterangan || '-'
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={2} className="h-24 text-center">
+                                        <TableCell colSpan={3} className="h-24 text-center">
                                             Belum ada riwayat absensi.
                                         </TableCell>
                                     </TableRow>
@@ -612,7 +652,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                               )}
                           </div>
                       </div>
-                       <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending || !hasCameraPermission || !location}>
+                       <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending || !!locationError}>
                           {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                           Kirim Pengajuan BBM
                       </Button>

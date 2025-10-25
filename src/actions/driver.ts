@@ -19,13 +19,18 @@ async function uploadFileAndGetURL(base64Data: string, path: string): Promise<st
     return downloadURL;
 }
 
-export async function submitDriverAttendance(attendanceData: Omit<DriverAttendance, 'photoUrl' | 'id'> & { photoDataUri: string }): Promise<{ success: boolean, message: string }> {
+export async function submitDriverAttendance(attendanceData: Omit<DriverAttendance, 'photoUrl' | 'id'> & { photoDataUri?: string }): Promise<{ success: boolean, message: string }> {
     try {
-        const { driverId, driverName, photoDataUri } = attendanceData;
-        const photoUrl = await uploadFileAndGetURL(photoDataUri, `driver-attendance/${driverId}/${Date.now()}.jpg`);
+        const { driverId, photoDataUri, ...rest } = attendanceData;
+        let photoUrl: string | undefined = undefined;
+
+        if (photoDataUri) {
+            photoUrl = await uploadFileAndGetURL(photoDataUri, `driver-attendance/${driverId}/${Date.now()}.jpg`);
+        }
         
         const finalData: Omit<DriverAttendance, 'id'> = {
-            ...attendanceData,
+            ...rest,
+            driverId,
             photoUrl,
             timestamp: new Date(),
         };
@@ -73,7 +78,6 @@ export async function submitUnitConditionReport(reportData: Omit<UnitConditionRe
 
 export async function getDriverAttendanceHistory(driverId: string): Promise<DriverAttendance[]> {
     try {
-        // Remove orderBy to avoid composite index requirement, sort in application code instead.
         const q = query(collection(db, 'driverAttendance'), where('driverId', '==', driverId));
         const querySnapshot = await getDocs(q);
         const history: DriverAttendance[] = [];
@@ -230,8 +234,6 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
     const latestLogs: DriverRouteLog[] = [];
     
     for (const driverId of driverIds) {
-        // Query for logs of one driver, sort in-app to get the latest one.
-        // This avoids a composite index on the whole collection.
         const logQuery = query(
             collection(db, 'driverRoutes'), 
             where('driverId', '==', driverId),
@@ -248,7 +250,6 @@ export async function getLatestDriverRoutes(): Promise<DriverRouteLog[]> {
                 } as DriverRouteLog);
             });
             
-            // Sort by timestamp descending and take the first one
             const latestLog = driverLogs.sort((a,b) => new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime())[0];
             latestLogs.push(latestLog);
         }

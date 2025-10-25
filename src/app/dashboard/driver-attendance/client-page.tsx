@@ -59,6 +59,7 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
       'Tipe': rec.type,
       'Lokasi': `${rec.latitude}, ${rec.longitude}`,
       'URL Foto': rec.photoUrl,
+      'Keterangan': rec.keterangan,
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
@@ -72,12 +73,22 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
       { wch: 10 }, // Tipe
       { wch: 25 }, // Lokasi
       { wch: 50 }, // URL
+      { wch: 30 }, // Keterangan
     ];
 
     XLSX.writeFile(workbook, 'rekap_absensi_driver.xlsx');
     toast({ title: 'Sukses!', description: 'Data absensi telah diekspor ke file Excel.' });
   };
 
+  const getTypeVariant = (type: string) => {
+    switch (type) {
+        case 'Masuk': return 'default';
+        case 'Pulang': return 'secondary';
+        case 'Izin': return 'outline';
+        case 'Sakit': return 'destructive';
+        default: return 'default';
+    }
+  };
 
   return (
     <Card>
@@ -142,7 +153,7 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
                 <TableHead>Nama Driver</TableHead>
                 <TableHead>Tipe</TableHead>
                 <TableHead>Lokasi</TableHead>
-                <TableHead className="text-right">Foto</TableHead>
+                <TableHead>Keterangan/Foto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -152,8 +163,8 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
                     <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM yyyy, HH:mm') : 'Loading...'}</TableCell>
                     <TableCell className="font-medium">{rec.driverName}</TableCell>
                     <TableCell>
-                      <Badge variant={rec.type === 'check-in' ? 'default' : 'secondary'}>
-                        {rec.type === 'check-in' ? 'Masuk' : 'Pulang'}
+                      <Badge variant={getTypeVariant(rec.type)}>
+                        {rec.type}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -166,13 +177,17 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
                           {rec.latitude.toFixed(4)}, {rec.longitude.toFixed(4)} <ExternalLink className="h-3 w-3"/>
                         </a>
                     </TableCell>
-                    <TableCell className="text-right">
-                       <Button asChild variant="outline" size="sm">
-                        <a href={rec.photoUrl} target="_blank" rel="noopener noreferrer">
-                          <Camera className="mr-2 h-4 w-4" />
-                          Lihat
-                        </a>
-                       </Button>
+                    <TableCell>
+                       {rec.photoUrl ? (
+                         <Button asChild variant="outline" size="sm">
+                            <a href={rec.photoUrl} target="_blank" rel="noopener noreferrer">
+                              <Camera className="mr-2 h-4 w-4" />
+                              Lihat
+                            </a>
+                          </Button>
+                       ) : (
+                         rec.keterangan || '-'
+                       )}
                     </TableCell>
                   </TableRow>
                 ))

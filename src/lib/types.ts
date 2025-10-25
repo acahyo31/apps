@@ -2,6 +2,7 @@
 
 
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -340,10 +341,11 @@ export type DriverAttendance = {
     driverId: string;
     driverName: string;
     timestamp: Date | string;
-    type: 'check-in' | 'check-out';
+    type: 'Masuk' | 'Pulang' | 'Izin' | 'Sakit';
     latitude: number;
     longitude: number;
-    photoUrl: string;
+    photoUrl?: string;
+    keterangan?: string;
 };
 
 export type PjAttendance = {
