@@ -1,22 +1,23 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { User, Vehicle, P2hReport, FuelRequest } from "@/lib/types";
-import { Truck, Fuel, GitPullRequest, Wrench } from "lucide-react";
+import type { User, Vehicle, P2hReport, FuelRequest, DriverRouteLog } from "@/lib/types";
+import { Truck, Fuel, GitPullRequest, Wrench, Navigation, Eye } from "lucide-react";
 import { format } from 'date-fns';
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getVehicles } from "@/actions/vehicles";
 import { getAllFuelRequests } from "@/actions/fuel";
-import { getP2hReports, getUnitConditionReports } from "@/actions/driver";
+import { getP2hReports, getUnitConditionReports, getLatestDriverRoutes } from "@/actions/driver";
 
 async function getDashboardData() {
-    const [vehicles, fuelRequests, p2hReports, unitConditionReports] = await Promise.all([
+    const [vehicles, fuelRequests, p2hReports, unitConditionReports, latestRoutes] = await Promise.all([
         getVehicles(),
         getAllFuelRequests(),
         getP2hReports(),
         getUnitConditionReports(),
+        getLatestDriverRoutes(),
     ]);
 
     const pendingFuelRequests = fuelRequests.filter(req => req.status === 'Pending');
@@ -26,6 +27,7 @@ async function getDashboardData() {
         pendingFuelRequests: pendingFuelRequests.slice(0, 5),
         recentP2hReports: p2hReports.slice(0, 5),
         recentConditionReports: unitConditionReports.slice(0, 5),
+        latestRoutes: latestRoutes.slice(0,5),
         vehicleCount: vehicles.length,
         pendingFuelCount: pendingFuelRequests.length,
     };
@@ -61,6 +63,16 @@ export default async function OperationalDashboard({ user }: { user: User }) {
                     <CardContent>
                         <div className="text-2xl font-bold">{data.pendingFuelCount}</div>
                         <p className="text-xs text-muted-foreground">Pengajuan yang membutuhkan verifikasi.</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Pantauan Driver</CardTitle>
+                        <Navigation className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{data.latestRoutes.length} Driver Aktif</div>
+                         <p className="text-xs text-muted-foreground">Driver yang melaporkan status.</p>
                     </CardContent>
                 </Card>
             </div>
@@ -149,6 +161,49 @@ export default async function OperationalDashboard({ user }: { user: User }) {
                     </CardContent>
                  </Card>
             </div>
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Navigation /> Pantauan Driver Real-Time</CardTitle>
+                    <CardDescription>Menampilkan 5 pembaruan status terakhir dari para driver.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Waktu</TableHead>
+                                <TableHead>Driver</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Catatan</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.latestRoutes.length > 0 ? (
+                                data.latestRoutes.map((route) => (
+                                    <TableRow key={route.id}>
+                                        <TableCell>{format(new Date(route.timestamp as any), 'HH:mm:ss')}</TableCell>
+                                        <TableCell>{route.driverName}</TableCell>
+                                        <TableCell><Badge className="capitalize">{route.status}</Badge></TableCell>
+                                        <TableCell>{route.notes || '-'}</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="h-24 text-center">
+                                        Tidak ada data status driver saat ini.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+                <CardFooter>
+                    <Button asChild>
+                        <Link href="/dashboard/driver-tracking">
+                            <Eye className="mr-2 h-4 w-4" /> Lihat Peta Lengkap
+                        </Link>
+                    </Button>
+                </CardFooter>
+            </Card>
         </div>
     )
 }
