@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useEffect, useMemo, useTransition } from 'react';
@@ -487,9 +485,9 @@ export default function EditEmployeePageClient({ employee, departments, position
                                             </CommandItem>
                                         ))}
                                 </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                 </Popover>
               </div>
 

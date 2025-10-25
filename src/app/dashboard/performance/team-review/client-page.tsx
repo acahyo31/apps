@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,6 @@ import { Loader2 } from 'lucide-react';
 import { submitPerformanceReview, getReviewsForEmployee } from '@/actions/performance';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 
 const getPerformanceSummary = (score: number) => {
@@ -56,7 +54,7 @@ export default function TeamReviewClientPage({
 
 
   // Fetch existing review when member or period changes
-  useMemo(() => {
+  useEffect(() => {
     if (selectedMemberId && period) {
         getReviewsForEmployee(selectedMemberId, period).then(reviews => {
             const reviewByCurrentReviewer = reviews.find(r => r.reviewerId === reviewer.id);
@@ -219,5 +217,3 @@ export default function TeamReviewClientPage({
     </div>
   );
 }
-
-  

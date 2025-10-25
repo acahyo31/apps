@@ -1,5 +1,3 @@
-
-
 import { getEmployees } from '@/actions/employees';
 import ReviewerAccessClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
@@ -36,4 +34,3 @@ export default async function ReviewerAccessPage() {
     
     return <ReviewerAccessClientPage allEmployees={allEmployees} allPositions={allPositions} teams={Object.values(teams)} />;
 }
-

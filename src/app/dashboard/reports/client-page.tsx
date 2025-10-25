@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import type { Employee, Site, PerformanceReview, KpiDefinition } from '@/lib/types';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -60,7 +59,7 @@ export default function PerformanceReportClientPage({
     employeeReviews.forEach(review => {
         Object.keys(review.scores).forEach(kpiId => {
             const kpiDef = kpiDefinitions.find(k => k.id === kpiId);
-            if (kpiDef) {
+            if (kpiDef && aggregatedScores[kpiDef.name]) {
                 aggregatedScores[kpiDef.name].totalScore += review.scores[kpiId];
                 aggregatedScores[kpiDef.name].count++;
             }
@@ -187,49 +186,3 @@ export default function PerformanceReportClientPage({
     </div>
   );
 }
-
-```
-  </change>
-  <change>
-    <file>/src/app/dashboard/reports/page.tsx</file>
-    <content><![CDATA[
-import { getAdminSession } from '@/actions/auth';
-import { redirect } from 'next/navigation';
-import PerformanceReportClientPage from './client-page';
-import { getEmployees } from '@/actions/employees';
-import { getSites } from '@/actions/sites';
-import { getReviewsForEmployee, getKpiDefinitions } from '@/actions/performance';
-import type { PerformanceReview } from '@/lib/types';
-
-
-export default async function ReportsPage() {
-  const user = await getAdminSession();
-  if (!user || (user.role !== 'Administrator' && user.role !== 'HR')) {
-    redirect('/dashboard');
-  }
-
-  // Fetch all data required for reports
-  const [employees, sites, kpiDefinitions] = await Promise.all([
-    getEmployees(),
-    getSites(),
-    getKpiDefinitions()
-  ]);
-  
-  // In a real app with many employees/reviews, you'd fetch reviews on-demand.
-  // For now, we fetch all reviews for simplicity.
-  const allReviewsPromises = employees.map(emp => getReviewsForEmployee(emp.id));
-  const allReviewsArrays = await Promise.all(allReviewsPromises);
-  const allReviews = allReviewsArrays.flat();
-
-
-  return (
-    <PerformanceReportClientPage
-      employees={employees}
-      sites={sites}
-      allReviews={allReviews}
-      kpiDefinitions={kpiDefinitions}
-    />
-  );
-}
-
-  

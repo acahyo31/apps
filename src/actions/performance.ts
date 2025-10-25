@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -108,5 +107,3 @@ export async function getReviewsForEmployee(employeeId: string, period?: string)
     return [];
   }
 }
-
-  
