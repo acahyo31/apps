@@ -161,8 +161,7 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                         </Select>
                     </div>
 
-
-                    {showProjectAccessOptions && (
+                    {showProjectAccessOptions ? (
                         <div className="space-y-3 md:col-span-2">
                             <Label>Akses Data Proyek</Label>
                             <RadioGroup name="projectAccess" defaultValue={projectAccess} onValueChange={(value) => setProjectAccess(value as any)} className="flex gap-4">
@@ -176,9 +175,9 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                                 </div>
                             </RadioGroup>
                         </div>
-                    )}
+                    ) : null}
                     
-                    {selectedRole === 'Admin Proyek' && (
+                    {selectedRole === 'Admin Proyek' ? (
                         <>
                          <div className="space-y-3 md:col-span-2">
                             <Label>Akses Data Shift</Label>
@@ -209,10 +208,10 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                             </div>
                         )}
                         </>
-                    )}
+                    ) : null}
 
 
-                    {showSiteSelector && (
+                    {showSiteSelector ? (
                         <div className="space-y-4 md:col-span-2">
                             <Label>Proyek yang Dikelola</Label>
                             <div className="flex items-center gap-2">
@@ -245,8 +244,9 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                             </div>
                             <input type="hidden" name="siteIds" value={selectedSiteIds.join(',')} />
                         </div>
-                    )}
-                    {selectedRole === 'Admin Absensi' && (
+                    ) : null}
+
+                    {selectedRole === 'Admin Absensi' ? (
                        <div className="space-y-2">
                             <Label htmlFor="positionName">Jabatan</Label>
                             <Select name="positionName" defaultValue={user.positionName} required>
@@ -260,7 +260,7 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                                 </SelectContent>
                             </Select>
                         </div>
-                    )}
+                    ) : null}
                 </div>
                  <div className="flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>
