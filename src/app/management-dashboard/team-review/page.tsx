@@ -1,4 +1,5 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
@@ -40,9 +41,13 @@ export default async function TeamReviewPage() {
     reportableEmployees = teamMembers;
   }
   
+  // Fetch all reviews for all employees. This could be optimized if performance is an issue.
   const allReviewsPromises = allEmployees.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
-  const allReviews = allReviewsArrays.flat();
+  const allReviews = allReviewsArrays.flat().map(review => ({
+      ...review,
+      reviewDate: (review.reviewDate as Date).toISOString()
+  })) as PerformanceReview[];
   
   return (
     <div className="space-y-6">

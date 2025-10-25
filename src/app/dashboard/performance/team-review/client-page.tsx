@@ -46,6 +46,11 @@ export default function TeamReviewClientPage({
   const { toast } = useToast();
   const router = useRouter();
   const [currentReview, setCurrentReview] = useState<PerformanceReview | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const selectedMember = useMemo(() => teamMembers.find(m => m.id === selectedMemberId), [teamMembers, selectedMemberId]);
   
@@ -149,8 +154,8 @@ export default function TeamReviewClientPage({
                <Select value={period} onValueChange={setPeriod}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                      <SelectItem value={thisMonthPeriod}>Periode Ini ({format(new Date(), 'MMMM yyyy')})</SelectItem>
-                      <SelectItem value={lastMonthPeriod}>Periode Lalu ({format(subMonths(new Date(), 1), 'MMMM yyyy')})</SelectItem>
+                      <SelectItem value={thisMonthPeriod}>{isClient ? `Periode Ini (${format(new Date(), 'MMMM yyyy')})` : '...'}</SelectItem>
+                      <SelectItem value={lastMonthPeriod}>{isClient ? `Periode Lalu (${format(subMonths(new Date(), 1), 'MMMM yyyy')})` : '...'}</SelectItem>
                   </SelectContent>
               </Select>
             </div>
