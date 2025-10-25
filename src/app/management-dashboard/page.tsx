@@ -10,7 +10,7 @@ import ManagementDashboardClient from './dashboard-client';
 export type EmployeeStats = {
     active: number;
     separated: number; // resign + phk
-    pending: Employee[]; // Now an array of employees
+    pending: number;
 };
 
 export type ProjectStats = {
@@ -55,11 +55,11 @@ async function getDashboardData(user: User): Promise<ProjectStats[]> {
                     break;
                 case 'pending':
                 case 'Verifikasi Data':
-                    acc.pending.push(emp);
+                    acc.pending++;
                     break;
             }
             return acc;
-        }, { active: 0, separated: 0, pending: [] as Employee[] });
+        }, { active: 0, separated: 0, pending: 0 });
 
         return { site, stats };
     });
@@ -72,6 +72,11 @@ export default async function ManagementDashboardPage() {
     const user = await getAdminSession();
     if (!user || !user.reviewerRole) {
         redirect('/');
+    }
+
+    // Only Direksi can access this.
+    if (user.reviewerRole !== 'Direksi') {
+        redirect('/dashboard');
     }
 
     const projectStats = await getDashboardData(user);
