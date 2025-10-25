@@ -28,6 +28,8 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 const getViolationStatusVariant = (status: ViolationRecord['status']) => {
   switch (status) {
@@ -119,7 +121,7 @@ export default function QuickIncidentViolationSearch({
                     <DialogTitle>Riwayat Karyawan: {searchResult.employee.name}</DialogTitle>
                 </DialogHeader>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-4 flex-1 overflow-hidden">
-                    <div className="md:col-span-1 space-y-4 border-r pr-6">
+                    <div className="md:col-span-1 space-y-4 border-b md:border-r md:border-b-0 pb-4 md:pb-0 md:pr-6">
                        <div className="flex items-center gap-4">
                             <Avatar className="h-16 w-16 border">
                                 <AvatarImage src={searchResult.employee.avatar} alt={searchResult.employee.name} />
@@ -137,44 +139,48 @@ export default function QuickIncidentViolationSearch({
                         <Separator />
                     </div>
                     <div className="md:col-span-2 space-y-6 overflow-y-auto pr-2">
-                        <div>
-                            <h4 className="font-semibold mb-2 flex items-center gap-2"><FileWarning className="h-5 w-5"/> Riwayat Insiden HSE</h4>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow><TableHead>Tanggal</TableHead><TableHead>Judul Insiden</TableHead></TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {searchResult.incidents.length > 0 ? (
-                                        searchResult.incidents.map(i => (
-                                            <TableRow key={i.id}><TableCell>{format(new Date(i.date as string), 'PPP')}</TableCell><TableCell>{i.title}</TableCell></TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow><TableCell colSpan={2} className="h-24 text-center">Tidak ada riwayat insiden.</TableCell></TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
-                         <div>
-                            <h4 className="font-semibold mb-2 flex items-center gap-2"><AlertTriangle className="h-5 w-5"/> Riwayat Pelanggaran</h4>
-                             <Table>
-                                <TableHeader>
-                                    <TableRow><TableHead>Tanggal</TableHead><TableHead>Status</TableHead><TableHead>Deskripsi</TableHead></TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {searchResult.violations.length > 0 ? (
-                                        searchResult.violations.map(v => (
-                                            <TableRow key={v.id}>
-                                                <TableCell>{format(new Date(v.date as string), 'PPP')}</TableCell>
-                                                <TableCell><Badge variant={getViolationStatusVariant(v.status)}>{v.status}</Badge></TableCell>
-                                                <TableCell>{v.description}</TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow><TableCell colSpan={3} className="h-24 text-center">Tidak ada riwayat pelanggaran.</TableCell></TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <Tabs defaultValue="incidents">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="incidents"><FileWarning className="h-4 w-4 mr-2" />Riwayat Insiden</TabsTrigger>
+                                <TabsTrigger value="violations"><AlertTriangle className="h-4 w-4 mr-2" />Riwayat Pelanggaran</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="incidents">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow><TableHead>Tanggal</TableHead><TableHead>Judul Insiden</TableHead></TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {searchResult.incidents.length > 0 ? (
+                                            searchResult.incidents.map(i => (
+                                                <TableRow key={i.id}><TableCell>{format(new Date(i.date as string), 'PPP')}</TableCell><TableCell>{i.title}</TableCell></TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow><TableCell colSpan={2} className="h-24 text-center">Tidak ada riwayat insiden.</TableCell></TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </TabsContent>
+                            <TabsContent value="violations">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow><TableHead>Tanggal</TableHead><TableHead>Status</TableHead><TableHead>Deskripsi</TableHead></TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {searchResult.violations.length > 0 ? (
+                                            searchResult.violations.map(v => (
+                                                <TableRow key={v.id}>
+                                                    <TableCell>{format(new Date(v.date as string), 'PPP')}</TableCell>
+                                                    <TableCell><Badge variant={getViolationStatusVariant(v.status)}>{v.status}</Badge></TableCell>
+                                                    <TableCell>{v.description}</TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow><TableCell colSpan={3} className="h-24 text-center">Tidak ada riwayat pelanggaran.</TableCell></TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </TabsContent>
+                        </Tabs>
                     </div>
                 </div>
                 <DialogFooter>
