@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
@@ -80,8 +81,9 @@ export default function TeamReviewClientPage({
     }
   }, [selectedMemberId, period, reviewer.id, relevantKpis]);
 
-  const handleScoreChange = (kpiId: string, value: number[]) => {
-    setScores(prev => ({ ...prev, [kpiId]: value[0] }));
+  const handleScoreChange = (kpiId: string, value: number) => {
+    const score = Math.max(1, Math.min(10, value)); // Clamp value between 1 and 10
+    setScores(prev => ({ ...prev, [kpiId]: score }));
   };
 
   const handleSubmit = () => {
@@ -181,18 +183,16 @@ export default function TeamReviewClientPage({
                       <Label htmlFor={kpi.id}>{kpi.name}</Label>
                       <p className="text-xs text-muted-foreground">{kpi.description}</p>
                     </div>
-                    <span className="text-lg font-bold w-12 text-center rounded-md bg-primary text-primary-foreground">
-                      {scores[kpi.id] || 0}
-                    </span>
+                    <Input
+                      id={kpi.id}
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={scores[kpi.id] || ''}
+                      onChange={(e) => handleScoreChange(kpi.id, parseInt(e.target.value))}
+                      className="w-20 text-center text-lg font-bold"
+                    />
                   </div>
-                  <Slider
-                    id={kpi.id}
-                    defaultValue={[scores[kpi.id] || 1]}
-                    min={1}
-                    max={10}
-                    step={1}
-                    onValueChange={(value) => handleScoreChange(kpi.id, value)}
-                  />
                 </div>
               ))}
                <div className="space-y-2">
