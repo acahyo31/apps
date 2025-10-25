@@ -7,11 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { HseRecord, ViolationRecord, Employee } from '@/lib/types';
-import { format } from 'date-fns';
+import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, subDays } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertTriangle, FileWarning } from 'lucide-react';
+import { AlertTriangle, FileWarning, DollarSign } from 'lucide-react';
 import QuickIncidentViolationSearch from './quick-incident-violation-search';
-
+import { Button } from '@/components/ui/button';
 
 const formatCurrency = (amount: number | undefined | null) => {
   if (amount === undefined || amount === null) return 'N/A';
@@ -32,6 +32,8 @@ const getViolationStatusVariant = (status: ViolationRecord['status']): 'default'
   }
 };
 
+type FineFilterType = 'today' | 'week' | 'month';
+
 export default function IncidentsViolationsClientPage({
   initialIncidents,
   initialViolations,
@@ -42,11 +44,33 @@ export default function IncidentsViolationsClientPage({
   allEmployees: Employee[];
 }) {
   const [isClient, setIsClient] = useState(false);
+  const [fineFilter, setFineFilter] = useState<FineFilterType>('month');
+
   useEffect(() => { setIsClient(true) }, []);
   
+  const totalIncidentFine = useMemo(() => {
+    const now = new Date();
+    let interval;
+    switch (fineFilter) {
+      case 'today':
+        interval = { start: startOfDay(now), end: endOfDay(now) };
+        break;
+      case 'week':
+        interval = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
+        break;
+      case 'month':
+      default:
+        interval = { start: startOfMonth(now), end: endOfMonth(now) };
+        break;
+    }
+    return initialIncidents
+      .filter(i => i.hasFine && i.fineAmount && isWithinInterval(new Date(i.date), interval))
+      .reduce((sum, i) => sum + (i.fineAmount || 0), 0);
+  }, [initialIncidents, fineFilter]);
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Insiden</CardTitle>
@@ -66,6 +90,27 @@ export default function IncidentsViolationsClientPage({
             <div className="text-2xl font-bold">{initialViolations.length}</div>
             <p className="text-xs text-muted-foreground">Jumlah surat peringatan yang dikeluarkan.</p>
           </CardContent>
+        </Card>
+        <Card>
+            <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="text-sm font-medium">Total Biaya Insiden</CardTitle>
+                        <CardDescription className="text-xs">Berdasarkan denda insiden.</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+                        <Button variant={fineFilter === 'today' ? 'default' : 'ghost'} size="sm" onClick={() => setFineFilter('today')} className="h-7 px-2 text-xs">Hari Ini</Button>
+                        <Button variant={fineFilter === 'week' ? 'default' : 'ghost'} size="sm" onClick={() => setFineFilter('week')} className="h-7 px-2 text-xs">Minggu</Button>
+                        <Button variant={fineFilter === 'month' ? 'default' : 'ghost'} size="sm" onClick={() => setFineFilter('month')} className="h-7 px-2 text-xs">Bulan</Button>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{formatCurrency(totalIncidentFine)}</div>
+                 <p className="text-xs text-muted-foreground">
+                    Total untuk periode <span className="font-semibold">{fineFilter === 'today' ? 'hari ini' : fineFilter === 'week' ? 'minggu ini' : 'bulan ini'}.</span>
+                </p>
+            </CardContent>
         </Card>
       </div>
 
