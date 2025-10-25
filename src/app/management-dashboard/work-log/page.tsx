@@ -5,7 +5,6 @@ import { getWorkLogs } from '@/actions/work-logs';
 import WorkLogClientPage from '@/app/dashboard/work-log/client-page';
 import { WorkLog } from '@/lib/types';
 import { getUsers } from '@/actions/users';
-import { UserProvider } from '@/contexts/user-context';
 
 export default async function WorkLogPage() {
   const user = await getAdminSession();
@@ -30,11 +29,9 @@ export default async function WorkLogPage() {
 
 
   return (
-    <UserProvider user={user}>
       <WorkLogClientPage
         initialLogs={serializedLogs}
         usersForFilter={usersForFilter}
       />
-    </UserProvider>
   );
 }
