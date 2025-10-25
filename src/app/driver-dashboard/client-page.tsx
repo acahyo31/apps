@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, MapPin, Send, Loader2, Clock, Fuel, LogOut } from 'lucide-react';
+import { Camera, MapPin, Send, Loader2, Clock, Fuel, LogOut, ShieldAlert } from 'lucide-react';
 import type { Employee, DriverAttendance, Vehicle, FuelRequest } from '@/lib/types';
 import { submitDriverAttendance, submitP2hReport, submitUnitConditionReport, createFuelRequest } from '@/actions/driver';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -41,9 +41,10 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   // Attendance state
   const [attendanceType, setAttendanceType] = useState<'check-in' | 'check-out'>('check-in');
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [locationError, setLocationError] = useState('');
+  const [locationError, setLocationError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState(true); // Assume true initially
+  const [permissionError, setPermissionError] = useState<string | null>(null);
   const [history, setHistory] = useState(initialHistory);
   const [isClient, setIsClient] = useState(false);
 
@@ -67,44 +68,77 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
 
    useEffect(() => {
     setIsClient(true);
-    
-    const getCameraPermission = async () => {
-      if (!navigator.mediaDevices) return;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+    let isMounted = true;
+
+    const requestPermissions = async () => {
+        // Request Camera Permission
+        try {
+            if (!navigator.mediaDevices) {
+                 if(isMounted) setPermissionError('Perangkat media tidak didukung browser ini.');
+                 if(isMounted) setHasCameraPermission(false);
+                 return;
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            if (videoRef.current && isMounted) {
+                videoRef.current.srcObject = stream;
+            }
+            if(isMounted) setHasCameraPermission(true);
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            if(isMounted) setHasCameraPermission(false);
         }
-        setHasCameraPermission(true);
-      } catch (error) {
-        setHasCameraPermission(false);
-        console.error('Error accessing camera:', error);
-      }
-    };
 
-    const getLocation = () => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            setLocation({
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-            });
-            setLocationError('');
-          },
-          (error) => {
+        // Request Location Permission
+        try {
+             if (!navigator.geolocation) {
+                if(isMounted) setLocationError('Geolocation tidak didukung browser ini.');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    if (isMounted) {
+                        setLocation({
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude,
+                        });
+                        setLocationError(null);
+                    }
+                },
+                (error) => {
+                    console.error('Error getting location:', error);
+                    if (isMounted) setLocationError('Izin lokasi ditolak. Mohon aktifkan izin lokasi di browser Anda untuk melanjutkan.');
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } catch(error) {
             console.error('Error getting location:', error);
-            setLocationError('Gagal mendapatkan lokasi. Pastikan izin lokasi telah diberikan.');
-          }
-        );
-      } else {
-        setLocationError('Geolocation tidak didukung oleh browser ini.');
-      }
+            if(isMounted) setLocationError('Terjadi kesalahan saat mengakses lokasi.');
+        }
     };
+    
+    requestPermissions();
 
-    getCameraPermission();
-    getLocation();
+    return () => {
+        isMounted = false;
+        // Clean up camera stream
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
   }, []);
+
+  useEffect(() => {
+    if (!hasCameraPermission && locationError) {
+        setPermissionError('Akses Kamera dan Lokasi dibutuhkan untuk menggunakan portal ini. Mohon perbarui izin di pengaturan browser Anda.');
+    } else if (!hasCameraPermission) {
+        setPermissionError('Akses Kamera dibutuhkan. Mohon aktifkan di pengaturan browser Anda.');
+    } else if (locationError) {
+        setPermissionError(locationError);
+    } else {
+        setPermissionError(null);
+    }
+  }, [hasCameraPermission, locationError]);
 
   const handleAttendanceSubmit = () => {
     if (!location) {
@@ -291,6 +325,14 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
         </CardHeader>
       </Card>
       
+      {permissionError && (
+        <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>Akses Ditolak</AlertTitle>
+            <AlertDescription>{permissionError}</AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Attendance Card */}
         <Card className="lg:col-span-1">
@@ -301,18 +343,6 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
           <CardContent className="space-y-4">
             {isClient && (
               <>
-                {!hasCameraPermission && (
-                    <Alert variant="destructive">
-                        <AlertTitle>Kamera Tidak Dapat Diakses</AlertTitle>
-                        <AlertDescription>Mohon izinkan akses kamera di browser Anda untuk menggunakan fitur absensi.</AlertDescription>
-                    </Alert>
-                )}
-                {locationError && (
-                    <Alert variant="destructive">
-                        <AlertTitle>Lokasi Gagal Dimuat</AlertTitle>
-                        <AlertDescription>{locationError}</AlertDescription>
-                    </Alert>
-                )}
                 <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
               </>
             )}
@@ -392,7 +422,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                             )}
                         </div>
                     </div>
-                     <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending}>
+                     <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending || !hasCameraPermission || !location}>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Fuel className="mr-2 h-4 w-4" />}
                         Kirim Pengajuan BBM
                     </Button>
