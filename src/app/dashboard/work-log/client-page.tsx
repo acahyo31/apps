@@ -354,7 +354,7 @@ export default function WorkLogClientPage({
                 <PopoverTrigger asChild>
                     <Button variant={'outline'} className={cn('w-full sm:w-[240px] justify-start text-left font-normal', !date && 'text-muted-foreground')}>
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? format(date, 'PPP') : <span>Pilih tanggal</span>}
+                        {date && isClient ? format(date, 'PPP') : <span>Pilih tanggal</span>}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={date} onSelect={setDate} initialFocus /></PopoverContent>
@@ -373,7 +373,7 @@ export default function WorkLogClientPage({
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                {canFilterUser && <TableHead>Nama</TableHead>}
+                <TableHead>Nama</TableHead>
                 <TableHead>Jumlah Catatan</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
@@ -383,7 +383,7 @@ export default function WorkLogClientPage({
                 groupedLogs.map((group) => (
                   <TableRow key={group.key}>
                     <TableCell>{isClient ? format(new Date(group.date as string), 'PPP') : ''}</TableCell>
-                    {canFilterUser && <TableCell>{group.userName}</TableCell>}
+                    <TableCell>{group.userName}</TableCell>
                     <TableCell>{group.count} catatan</TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="icon" onClick={() => handleViewDetails(group)}><Eye className="h-4 w-4" /></Button>
