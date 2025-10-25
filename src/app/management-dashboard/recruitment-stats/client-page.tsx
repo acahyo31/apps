@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -8,10 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { Candidate } from '@/lib/types';
-import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval } from 'date-fns';
-import { CalendarDays, Users, UserPlus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, isEqual } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { CalendarDays, Users, UserPlus, Calendar as CalendarIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 type FilterType = 'today' | 'thisWeek' | 'thisMonth';
 
@@ -33,7 +35,7 @@ export default function RecruitmentStatsClientPage({
     initialCandidates: Candidate[];
 }) {
   const [filter, setFilter] = useState<FilterType>('today');
-  const [recruiterFilter, setRecruiterFilter] = useState<FilterType>('thisMonth');
+  const [recruiterDate, setRecruiterDate] = useState<Date | undefined>(new Date());
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -64,22 +66,16 @@ export default function RecruitmentStatsClientPage({
   }, [initialCandidates]);
 
   const recruiterStats = useMemo(() => {
-    const now = new Date();
-    let interval;
-    switch (recruiterFilter) {
-      case 'today':
-        interval = { start: startOfDay(now), end: endOfDay(now) };
-        break;
-      case 'week':
-        interval = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
-        break;
-      case 'month':
-      default:
-        interval = { start: startOfMonth(now), end: endOfMonth(now) };
-        break;
+    if (!recruiterDate) {
+        return [];
     }
 
-    const filtered = initialCandidates.filter(c => isWithinInterval(new Date(c.appliedDate), interval));
+    const selectedDay = startOfDay(recruiterDate);
+
+    const filtered = initialCandidates.filter(c => {
+        const appliedDay = startOfDay(new Date(c.appliedDate));
+        return isEqual(appliedDay, selectedDay);
+    });
 
     const statsMap = filtered.reduce((acc, candidate) => {
       const recruiterName = candidate.recruiterName || 'Unknown';
@@ -92,7 +88,8 @@ export default function RecruitmentStatsClientPage({
     
     return Object.values(statsMap).sort((a, b) => b.count - a.count);
 
-  }, [initialCandidates, recruiterFilter]);
+  }, [initialCandidates, recruiterDate]);
+
 
   const displayedCandidates = useMemo(() => {
     switch (filter) {
@@ -140,16 +137,33 @@ export default function RecruitmentStatsClientPage({
 
        <Card>
         <CardHeader>
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                 <div>
                     <CardTitle>Progres Perekrut</CardTitle>
                     <CardDescription>Total kandidat yang diinput oleh masing-masing perekrut.</CardDescription>
                 </div>
-                 <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-                    <Button variant={recruiterFilter === 'today' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('today')} className="h-7 px-2 text-xs">Hari Ini</Button>
-                    <Button variant={recruiterFilter === 'week' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('week')} className="h-7 px-2 text-xs">Minggu Ini</Button>
-                    <Button variant={recruiterFilter === 'month' ? 'default' : 'ghost'} size="sm" onClick={() => setRecruiterFilter('month')} className="h-7 px-2 text-xs">Bulan Ini</Button>
-                </div>
+                 <Popover>
+                    <PopoverTrigger asChild>
+                        <Button
+                            variant={"outline"}
+                            className={cn(
+                                "w-full sm:w-[240px] justify-start text-left font-normal",
+                                !recruiterDate && "text-muted-foreground"
+                            )}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {recruiterDate ? format(recruiterDate, "PPP") : <span>Pilih tanggal</span>}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            mode="single"
+                            selected={recruiterDate}
+                            onSelect={setRecruiterDate}
+                            initialFocus
+                        />
+                    </PopoverContent>
+                </Popover>
             </div>
         </CardHeader>
         <CardContent>
