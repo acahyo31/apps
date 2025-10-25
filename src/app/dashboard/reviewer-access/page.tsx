@@ -1,6 +1,5 @@
 
-
-import { getUsers } from '@/actions/users';
+import { getEmployees } from '@/actions/employees';
 import ReviewerAccessClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
@@ -11,7 +10,7 @@ export default async function ReviewerAccessPage() {
         redirect('/dashboard');
     }
 
-    const users = await getUsers();
+    const allEmployees = await getEmployees();
     
-    return <ReviewerAccessClientPage initialUsers={users} />;
+    return <ReviewerAccessClientPage allEmployees={allEmployees} currentUser={user} />;
 }

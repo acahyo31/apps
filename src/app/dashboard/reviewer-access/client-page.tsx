@@ -1,8 +1,7 @@
 
-
 'use client';
 
-import { useState, useTransition, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Card,
   CardContent,
@@ -10,59 +9,66 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { useToast } from '@/hooks/use-toast';
-import { updateUser } from '@/actions/users';
-import type { User } from '@/lib/types';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { updateEmployee } from '@/actions/employees';
+import type { Employee, User } from '@/lib/types';
+import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useTransition } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useRouter } from 'next/navigation';
 
-export default function ReviewerAccessClientPage({ initialUsers }: { initialUsers: User[] }) {
-  const [users, setUsers] = useState(initialUsers);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isPending, startTransition] = useTransition();
+export default function ReviewerAccessClientPage({
+  allEmployees,
+  currentUser,
+}: {
+  allEmployees: Employee[],
+  currentUser: User,
+}) {
+  const [employees, setEmployees] = useState(allEmployees);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [reportsTo, setReportsTo] = useState<string | undefined>(undefined);
+  const [isSaving, startSaving] = useTransition();
   const { toast } = useToast();
+  const router = useRouter();
 
-  const filteredUsers = useMemo(() => {
-    return users.filter(user =>
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) && 
-      !['Administrator'].includes(user.role) // Exclude roles that shouldn't be reviewers
-    );
-  }, [users, searchTerm]);
+  const handleSelectEmployee = (employee: Employee) => {
+    setSelectedEmployee(employee);
+    setReportsTo(employee.reportsTo);
+  };
+  
+  const handleSave = () => {
+    if (!selectedEmployee) return;
 
-  const handleRoleChange = (userId: string, role: User['reviewerRole']) => {
-    const originalUsers = [...users];
-    
-    // Optimistically update UI
-    setUsers(prev =>
-      prev.map(u => (u.id === userId ? { ...u, reviewerRole: role } : u))
-    );
-
-    startTransition(async () => {
+    startSaving(async () => {
       try {
-        await updateUser(userId, { reviewerRole: role || null });
-        toast({
-          title: 'Sukses!',
-          description: `Peran penilai untuk pengguna telah diperbarui.`,
-        });
+        await updateEmployee(selectedEmployee.id, { reportsTo }, currentUser.id, currentUser.name, currentUser.role);
+        toast({ title: 'Sukses!', description: `Struktur pelaporan untuk ${selectedEmployee.name} telah diperbarui.` });
+        
+        // Optimistically update local state
+        setEmployees(prev => 
+            prev.map(emp => 
+                emp.id === selectedEmployee.id ? { ...emp, reportsTo } : emp
+            )
+        );
+        setSelectedEmployee(prev => prev ? { ...prev, reportsTo } : null);
+
       } catch (error) {
-        // Revert UI on error
-        setUsers(originalUsers);
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: `Gagal memperbarui peran penilai.`,
-        });
+        toast({ variant: 'destructive', title: 'Error', description: 'Gagal menyimpan perubahan.' });
       }
     });
   };
@@ -70,75 +76,108 @@ export default function ReviewerAccessClientPage({ initialUsers }: { initialUser
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
-          <div>
-            <CardTitle>Hak Akses Penilai Kinerja</CardTitle>
-            <CardDescription>
-              Tentukan siapa saja yang dapat memberikan penilaian kinerja dan atur tingkatan mereka.
-            </CardDescription>
-          </div>
-          <Input
-            placeholder="Cari pengguna..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="max-w-sm"
-          />
-        </div>
+        <CardTitle>Atur Atasan & Struktur Tim</CardTitle>
+        <CardDescription>
+          Pilih karyawan untuk mengatur siapa atasan langsung (Team Leader/Manager) mereka. Ini akan menentukan alur penilaian kinerja.
+        </CardDescription>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama Pengguna</TableHead>
-              <TableHead>Peran Sistem</TableHead>
-              <TableHead>Peran Penilai</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredUsers.length > 0 ? (
-              filteredUsers.map(user => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{user.role}</TableCell>
-                  <TableCell className="w-[200px]">
-                    <Select
-                      value={user.reviewerRole || 'none'}
-                      onValueChange={(value) => handleRoleChange(user.id, value === 'none' ? undefined : (value as User['reviewerRole']))}
-                      disabled={isPending}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih peran..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Bukan Penilai</SelectItem>
-                        <SelectItem value="Team Leader">Team Leader</SelectItem>
-                        <SelectItem value="Manager">Manager</SelectItem>
-                        <SelectItem value="Direksi">Direksi</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center">
-                  Tidak ada pengguna ditemukan.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+            <Label>Pilih Karyawan</Label>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" className="w-full justify-between">
+                        {selectedEmployee
+                            ? selectedEmployee.name
+                            : "Pilih karyawan..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[400px] p-0">
+                    <Command>
+                        <CommandInput placeholder="Cari nama atau NIK..." />
+                        <CommandList>
+                            <CommandEmpty>Tidak ada karyawan ditemukan.</CommandEmpty>
+                            <CommandGroup>
+                                {employees.map((employee) => (
+                                    <CommandItem
+                                        key={employee.id}
+                                        value={`${employee.name} ${employee.nik}`}
+                                        onSelect={() => handleSelectEmployee(employee)}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selectedEmployee?.id === employee.id ? "opacity-100" : "opacity-0")} />
+                                        <div className="flex items-center gap-2">
+                                            <Avatar className="h-6 w-6">
+                                                <AvatarImage src={employee.avatar} alt={employee.name} />
+                                                <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex flex-col">
+                                                <span>{employee.name}</span>
+                                                <span className="text-xs text-muted-foreground">{employee.position}</span>
+                                            </div>
+                                        </div>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+        </div>
+        
+        {selectedEmployee && (
+            <Card className="p-6 bg-muted/50">
+                <div className="space-y-4">
+                     <h3 className="font-semibold text-lg">Atur Atasan untuk {selectedEmployee.name}</h3>
+                     <div className="space-y-2">
+                        <Label>Atasan Langsung (Team Leader/Manager)</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" role="combobox" className="w-full justify-between">
+                                    {reportsTo
+                                        ? employees.find((e) => e.id === reportsTo)?.name
+                                        : "Pilih atasan..."}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[400px] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Cari nama atau NIK atasan..." />
+                                    <CommandList>
+                                        <CommandEmpty>Tidak ada atasan ditemukan.</CommandEmpty>
+                                        <CommandGroup>
+                                            <CommandItem onSelect={() => setReportsTo(undefined)}>
+                                                 <Check className={cn("mr-2 h-4 w-4", !reportsTo ? "opacity-100" : "opacity-0")} />
+                                                 Tidak ada
+                                            </CommandItem>
+                                            {employees
+                                                .filter((e) => e.id !== selectedEmployee.id)
+                                                .map((e) => (
+                                                    <CommandItem
+                                                        key={e.id}
+                                                        value={`${e.name} ${e.nik}`}
+                                                        onSelect={() => setReportsTo(e.id)}
+                                                    >
+                                                        <Check className={cn("mr-2 h-4 w-4", reportsTo === e.id ? "opacity-100" : "opacity-0")} />
+                                                        {e.name}
+                                                    </CommandItem>
+                                                ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                     </div>
+                     <div className="flex justify-end">
+                        <Button onClick={handleSave} disabled={isSaving}>
+                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Simpan Perubahan
+                        </Button>
+                     </div>
+                </div>
+            </Card>
+        )}
+
       </CardContent>
     </Card>
   );
