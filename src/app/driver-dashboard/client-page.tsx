@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useTransition } from 'react';
@@ -134,6 +133,11 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
           navigator.geolocation.getCurrentPosition(
               (position) => {
                   if (isMounted) {
+                      const locationAge = Date.now() - position.timestamp;
+                      if (locationAge > 15000) { // 15 seconds
+                          setLocationError('Data lokasi tidak akurat. Mohon aktifkan GPS dan coba lagi.');
+                          return;
+                      }
                       setLocation({
                           latitude: position.coords.latitude,
                           longitude: position.coords.longitude,
@@ -395,11 +399,11 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
        </header>
 
       <main className="flex-1 p-4 pb-24 space-y-6">
-          {permissionError && (
+          {(permissionError || locationError) && (
             <Alert variant="destructive">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Akses Dibutuhkan</AlertTitle>
-                <AlertDescription>{permissionError}</AlertDescription>
+                <AlertDescription>{permissionError || locationError}</AlertDescription>
             </Alert>
           )}
 
@@ -484,7 +488,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                         <MapPin className="h-4 w-4" />
                         {location ? `Lokasi: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}` : 'Mencari lokasi...'}
                     </div>
-                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || !!locationError}>
+                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || !!locationError || (needsPhoto && !hasCameraPermission) }>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                         Kirim Absensi
                     </Button>

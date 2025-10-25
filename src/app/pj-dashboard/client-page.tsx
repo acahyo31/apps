@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useTransition } from 'react';
@@ -47,7 +46,7 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationError, setLocationError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [permissionError, setPermissionError] = useState<string | null>(null);
   const [history, setHistory] = useState(initialHistory);
   const [isClient, setIsClient] = useState(false);
@@ -85,7 +84,7 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
           }
         }
       } else {
-        if (isMounted) {
+         if (isMounted) {
           setHasCameraPermission(true); // Permission is not needed, so we can consider it "granted" for logic
           setPermissionError(null);
         }
@@ -103,6 +102,11 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
         navigator.geolocation.getCurrentPosition(
           (position) => {
             if (isMounted) {
+              const locationAge = Date.now() - position.timestamp;
+              if (locationAge > 15000) { // 15 seconds
+                  setLocationError('Data lokasi tidak akurat. Mohon aktifkan GPS dan coba lagi.');
+                  return;
+              }
               setLocation({
                 latitude: position.coords.latitude,
                 longitude: position.coords.longitude,
