@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { useTransition } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
+import { Label } from '@/components/ui/label';
 
 export default function ReviewerAccessClientPage({
   allEmployees,
@@ -53,6 +54,10 @@ export default function ReviewerAccessClientPage({
   
   const handleSave = () => {
     if (!selectedEmployee) return;
+    if (!currentUser) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Sesi pengguna tidak ditemukan.' });
+        return;
+    }
 
     startSaving(async () => {
       try {
