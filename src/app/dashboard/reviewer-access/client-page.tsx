@@ -3,6 +3,7 @@
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -60,7 +61,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useRouter } from 'next/navigation';
 
 type Team = {
   leader: Employee;
@@ -266,24 +266,25 @@ export default function ReviewerAccessClientPage({
             {initialTeams.length > 0 ? (
               initialTeams.map(({ leader, members }) => (
                 <AccordionItem value={leader.id} key={leader.id}>
-                  <AccordionTrigger>
-                    <div className="flex flex-1 items-center justify-between">
-                        <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                            <AvatarImage src={leader.avatar} alt={leader.name} />
-                            <AvatarFallback>{leader.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <div className="font-semibold">{leader.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                            {members.length} anggota tim
+                    <div className="flex items-center border-b">
+                        <AccordionTrigger className="flex-1">
+                            <div className="flex items-center gap-3">
+                            <Avatar className="h-9 w-9">
+                                <AvatarImage src={leader.avatar} alt={leader.name} />
+                                <AvatarFallback>{leader.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <div className="font-semibold">{leader.name}</div>
+                                <div className="text-sm text-muted-foreground">
+                                {members.length} anggota tim
+                                </div>
                             </div>
-                        </div>
-                        </div>
+                            </div>
+                        </AccordionTrigger>
                         {canManageTeams && (
                              <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="mr-4 text-destructive hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>
+                                    <Button variant="ghost" size="icon" className="mr-4 text-destructive hover:bg-destructive/10">
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </AlertDialogTrigger>
@@ -304,7 +305,6 @@ export default function ReviewerAccessClientPage({
                             </AlertDialog>
                         )}
                     </div>
-                  </AccordionTrigger>
                   <AccordionContent>
                     <Table>
                       <TableHeader>
