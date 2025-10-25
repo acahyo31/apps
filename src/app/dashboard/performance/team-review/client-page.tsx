@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
@@ -8,11 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 import type { Employee, KpiDefinition, User, PerformanceReview } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { submitPerformanceReview, getReviewsForEmployee } from '@/actions/performance';
+import { submitPerformanceReview } from '@/actions/performance';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -28,10 +26,12 @@ export default function TeamReviewClientPage({
   reviewer,
   teamMembers,
   kpiDefinitions,
+  existingReviews,
 }: {
   reviewer: User;
   teamMembers: Employee[];
   kpiDefinitions: KpiDefinition[];
+  existingReviews: PerformanceReview[];
 }) {
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
@@ -40,7 +40,7 @@ export default function TeamReviewClientPage({
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
-  const [existingReview, setExistingReview] = useState<PerformanceReview | null>(null);
+  const [currentReview, setCurrentReview] = useState<PerformanceReview | null>(null);
 
   const selectedMember = useMemo(() => teamMembers.find(m => m.id === selectedMemberId), [teamMembers, selectedMemberId]);
   
@@ -48,42 +48,46 @@ export default function TeamReviewClientPage({
     if (!reviewer.reviewerRole) return [];
     
     const role = reviewer.reviewerRole;
-    if (role === 'Direksi') {
-        return kpiDefinitions;
-    }
     return kpiDefinitions.filter(kpi => kpi.roles?.includes(role));
   }, [kpiDefinitions, reviewer.reviewerRole]);
 
 
-  // Fetch existing review when member or period changes
+  // Find existing review when member or period changes
   useEffect(() => {
     if (selectedMemberId && period) {
-        getReviewsForEmployee(selectedMemberId, period).then(reviews => {
-            const reviewByCurrentReviewer = reviews.find(r => r.reviewerId === reviewer.id);
-            if (reviewByCurrentReviewer) {
-                setExistingReview(reviewByCurrentReviewer);
-                setScores(reviewByCurrentReviewer.scores);
-                setComments(reviewByCurrentReviewer.comments || '');
-            } else {
-                setExistingReview(null);
-                // Initialize scores to 1 for all relevant KPIs
-                const initialScores: Record<string, number> = {};
-                relevantKpis.forEach(kpi => {
-                    initialScores[kpi.id] = 1;
-                });
-                setScores(initialScores);
-                setComments('');
-            }
-        });
+        const reviewForPeriod = existingReviews.find(r => 
+            r.revieweeId === selectedMemberId && 
+            r.period === period &&
+            r.reviewerId === reviewer.id
+        );
+        
+        if (reviewForPeriod) {
+            setCurrentReview(reviewForPeriod);
+            setScores(reviewForPeriod.scores);
+            setComments(reviewForPeriod.comments || '');
+        } else {
+            setCurrentReview(null);
+            const initialScores: Record<string, number> = {};
+            relevantKpis.forEach(kpi => {
+                initialScores[kpi.id] = 1;
+            });
+            setScores(initialScores);
+            setComments('');
+        }
     } else {
-        setExistingReview(null);
+        setCurrentReview(null);
         setScores({});
         setComments('');
     }
-  }, [selectedMemberId, period, reviewer.id, relevantKpis]);
+  }, [selectedMemberId, period, reviewer.id, relevantKpis, existingReviews]);
 
-  const handleScoreChange = (kpiId: string, value: number) => {
-    const score = Math.max(1, Math.min(10, value)); // Clamp value between 1 and 10
+  const handleScoreChange = (kpiId: string, value: string) => {
+    const numValue = parseInt(value, 10);
+    if (isNaN(numValue) || numValue < 1) {
+        setScores(prev => ({ ...prev, [kpiId]: 1 }));
+        return;
+    }
+    const score = Math.min(10, numValue); // Clamp value between 1 and 10
     setScores(prev => ({ ...prev, [kpiId]: score }));
   };
 
@@ -99,7 +103,6 @@ export default function TeamReviewClientPage({
     }
     
     // We only calculate overall score based on the KPIs this role is responsible for.
-    // A final aggregation will happen on the report page.
     const totalWeight = relevantKpis.reduce((sum, kpi) => sum + kpi.weight, 0);
     const overallScoreForThisReview = relevantKpis.reduce((sum, kpi) => {
         return sum + ((scores[kpi.id] || 0) * kpi.weight);
@@ -119,9 +122,7 @@ export default function TeamReviewClientPage({
         });
 
         toast({ title: 'Sukses!', description: 'Penilaian kinerja berhasil dikirim.' });
-        setSelectedMemberId(''); // Reset form
-        setScores({});
-        setComments('');
+        // Don't reset the form, just refresh to get latest data
         router.refresh();
 
       } catch (error) {
@@ -159,7 +160,7 @@ export default function TeamReviewClientPage({
             </div>
           </CardContent>
         </Card>
-        {existingReview && (
+        {currentReview && (
             <Alert className="mt-4">
                 <AlertTitle>Penilaian Sudah Ada</AlertTitle>
                 <AlertDescription>
@@ -190,7 +191,7 @@ export default function TeamReviewClientPage({
                       min="1"
                       max="10"
                       value={scores[kpi.id] || ''}
-                      onChange={(e) => handleScoreChange(kpi.id, parseInt(e.target.value))}
+                      onChange={(e) => handleScoreChange(kpi.id, e.target.value)}
                       className="w-20 text-center text-lg font-bold"
                     />
                   </div>
