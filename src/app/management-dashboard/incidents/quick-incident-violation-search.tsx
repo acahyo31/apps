@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { Employee, ViolationRecord, HseRecord } from '@/lib/types';
-import { Search, Loader2, FileText, AlertTriangle, User } from 'lucide-react';
+import { Search, Loader2, FileText, AlertTriangle, User, FileWarning } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
