@@ -3,6 +3,7 @@
 
 
 
+
 export type Allowance = {
   name: string;
   amount: number;
@@ -69,7 +70,29 @@ export type Employee = {
   };
   contractWarningDays?: number;
   separationReason?: string;
+  reportsTo?: string; // ID of the manager/leader
 };
+
+export type KpiDefinition = {
+  id: string;
+  name: string;
+  description: string;
+  weight: number; // e.g., 0.2 for 20%
+};
+
+export type PerformanceReview = {
+  id: string;
+  revieweeId: string; // Employee being reviewed
+  reviewerId: string;
+  reviewerName: string;
+  reviewerRole: 'Team Leader' | 'Manager' | 'Direksi';
+  period: string; // YYYY-MM
+  reviewDate: Date | string;
+  scores: Record<string, number>; // { kpiId: score }
+  overallScore: number;
+  comments?: string;
+};
+
 
 export type CandidateStatus = 'Menunggu' | 'Interview' | 'Tes Unit/Alat' | 'Diterima' | 'Ditolak' | 'Diproses';
 

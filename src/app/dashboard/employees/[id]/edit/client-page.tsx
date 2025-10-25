@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths } from 'date-fns';
-import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -35,7 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { Employee, Department, Position, Site } from '@/lib/types';
-import { updateEmployee } from '@/actions/employees';
+import { updateEmployee, getEmployees } from '@/actions/employees';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +56,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
   
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>();
   const [messEntryDate, setMessEntryDate] = useState<Date | undefined>();
@@ -68,6 +69,12 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [siteLocation, setSiteLocation] = useState(employee.siteLocation || '');
   
   useEffect(() => {
+    const fetchEmps = async () => {
+        const emps = await getEmployees();
+        setAllEmployees(emps);
+    };
+    fetchEmps();
+
     const dob = parseDate(employee.dateOfBirth);
     const med = parseDate(employee.messEntryDate);
     const csd = parseDate(employee.contractStartDate);
@@ -228,7 +235,7 @@ export default function EditEmployeePageClient({ employee, departments, position
     } as Partial<Employee>;
     
     try {
-        await updateEmployee(employee.id, employeeData);
+        await updateEmployee(employee.id, employeeData, 'admin', 'Admin', 'Administrator');
         toast({
             title: 'Success!',
             description: 'Employee data has been updated.',
@@ -418,6 +425,21 @@ export default function EditEmployeePageClient({ employee, departments, position
                 <Label htmlFor="emergencyContactNumber">Nomor Kontak Darurat</Label>
                 <Input id="emergencyContactNumber" name="emergencyContactNumber" placeholder="e.g. 08123456789" defaultValue={employee.emergencyContactNumber ?? ''} />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="reportsTo">Atasan Langsung (Melapor ke)</Label>
+                 <Select name="reportsTo" defaultValue={employee.reportsTo}>
+                  <SelectTrigger id="reportsTo">
+                    <SelectValue placeholder="Pilih atasan..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_none_">Tidak ada</SelectItem>
+                    {allEmployees.filter(e => e.id !== employee.id).map(e => (
+                        <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
 
               <div className="md:col-span-3">
                 <Card>
