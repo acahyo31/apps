@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
@@ -372,7 +373,7 @@ export default function WorkLogClientPage({
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                {canFilterUser && <TableHead>Pengguna</TableHead>}
+                {canFilterUser && <TableHead>Nama</TableHead>}
                 <TableHead>Jumlah Catatan</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
