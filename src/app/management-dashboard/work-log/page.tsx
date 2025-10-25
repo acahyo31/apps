@@ -9,23 +9,31 @@ import { UserProvider } from '@/contexts/user-context';
 
 export default async function WorkLogPage() {
   const user = await getAdminSession();
-  if (!user) {
+  if (!user || user.reviewerRole !== 'Direksi') {
     redirect('/');
   }
 
-  // In this portal, users only see their own logs.
-  const logs = await getWorkLogs({ userId: user.id });
+  // Fetch all logs and users for filtering, similar to the admin dashboard view
+  const [allLogs, allUsers] = await Promise.all([
+    getWorkLogs(),
+    getUsers()
+  ]);
 
-  const serializedLogs: WorkLog[] = logs.map(log => ({
+  const serializedLogs: WorkLog[] = allLogs.map(log => ({
     ...log,
     date: log.date.toISOString() as any,
   }));
+  
+  // Create a list of users that can be filtered by
+  const filterableRoles = ['Admin Proyek', 'Rekrutmen', 'Purchasing', 'Disipliner', 'HSE', 'Staf GA', 'HR'];
+  const usersForFilter = allUsers.filter(u => filterableRoles.includes(u.role));
+
 
   return (
     <UserProvider user={user}>
       <WorkLogClientPage
         initialLogs={serializedLogs}
-        usersForFilter={[]}
+        usersForFilter={usersForFilter}
       />
     </UserProvider>
   );
