@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useTransition, useMemo, useEffect } from 'react';
@@ -392,7 +391,7 @@ export default function WorkLogClientPage({
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={canFilterUser ? 4 : 3} className="h-24 text-center">
+                  <TableCell colSpan={4} className="h-24 text-center">
                     Tidak ada catatan untuk tanggal yang dipilih.
                   </TableCell>
                 </TableRow>

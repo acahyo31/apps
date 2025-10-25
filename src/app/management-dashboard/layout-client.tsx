@@ -36,10 +36,10 @@ import { Button } from "@/components/ui/button";
 
 const getNavItems = (lang: 'id' | 'en') => [
   { id: 'dashboard', href: "/management-dashboard", icon: LayoutDashboard, label: "Dasbor", exact: true },
-  { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Catatan Kerja" },
-  { id: 'team-review', href: "/management-dashboard/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
   { id: 'incidents', href: "/management-dashboard/incidents", icon: ShieldAlert, label: "Insiden & Pelanggaran" },
   { id: 'recruitment-stats', href: "/management-dashboard/recruitment-stats", icon: UserPlus, label: "Statistik Rekrutmen" },
+  { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Catatan Kerja" },
+  { id: 'team-review', href: "/management-dashboard/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
 ];
 
 const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
