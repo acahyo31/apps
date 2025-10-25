@@ -383,7 +383,7 @@ export default function WorkLogClientPage({
                   <TableRow key={group.key}>
                     <TableCell>{isClient ? format(new Date(group.date as string), 'PPP') : ''}</TableCell>
                     <TableCell>{group.userName}</TableCell>
-                    <TableCell>{group.count} catatan</TableCell>
+                    <TableCell>{group.count}</TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="icon" onClick={() => handleViewDetails(group)}><Eye className="h-4 w-4" /></Button>
                     </TableCell>
