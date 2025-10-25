@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths } from 'date-fns';
-import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -29,6 +29,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -67,6 +75,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [contractDurationMonths, setContractDurationMonths] = useState<number | undefined>();
   const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
+  const [reportsTo, setReportsTo] = useState(employee.reportsTo);
 
   const [siteLocation, setSiteLocation] = useState(employee.siteLocation || '');
   
@@ -217,10 +226,11 @@ export default function EditEmployeePageClient({ employee, departments, position
     delete data.kartuKeluargaPhoto;
     delete data.bankBookPhoto;
     delete data.positionToAdd;
+    delete data.reportsTo;
 
     const employeeData: Partial<Employee> = {
         ...data,
-        reportsTo: data.reportsTo === '_none_' ? undefined : (data.reportsTo as string),
+        reportsTo: reportsTo === '_none_' ? undefined : reportsTo,
         dateOfBirth: dateOfBirth,
         messEntryDate: messEntryDate,
         contractStartDate: contractStartDate,
@@ -431,17 +441,52 @@ export default function EditEmployeePageClient({ employee, departments, position
               </div>
               <div className="space-y-2">
                 <Label htmlFor="reportsTo">Atasan Langsung (Melapor ke)</Label>
-                 <Select name="reportsTo" defaultValue={employee.reportsTo || '_none_'}>
-                  <SelectTrigger id="reportsTo">
-                    <SelectValue placeholder="Pilih atasan..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="_none_">Tidak ada</SelectItem>
-                    {allEmployees.filter(e => e.id !== employee.id).map(e => (
-                        <SelectItem key={e.id} value={e.id}>{e.name} - {e.position}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" role="combobox" className="w-full justify-between">
+                            {reportsTo
+                                ? allEmployees.find((e) => e.id === reportsTo)?.name
+                                : "Pilih atasan..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0">
+                        <Command>
+                            <CommandInput placeholder="Cari nama atau NIK..." />
+                            <CommandList>
+                                <CommandEmpty>Tidak ada atasan ditemukan.</CommandEmpty>
+                                <CommandGroup>
+                                    <CommandItem
+                                        value="_none_"
+                                        onSelect={() => {
+                                            setReportsTo(undefined);
+                                        }}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", !reportsTo ? "opacity-100" : "opacity-0")} />
+                                        Tidak ada
+                                    </CommandItem>
+                                    {allEmployees
+                                        .filter((e) => e.id !== employee.id)
+                                        .map((e) => (
+                                            <CommandItem
+                                                key={e.id}
+                                                value={`${e.name} ${e.nik}`}
+                                                onSelect={() => {
+                                                    setReportsTo(e.id);
+                                                }}
+                                            >
+                                                <Check className={cn("mr-2 h-4 w-4", reportsTo === e.id ? "opacity-100" : "opacity-0")} />
+                                                <div className="flex flex-col">
+                                                    <span>{e.name}</span>
+                                                    <span className="text-xs text-muted-foreground">{e.position}</span>
+                                                </div>
+                                            </CommandItem>
+                                        ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
               </div>
 
 
