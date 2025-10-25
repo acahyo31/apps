@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -72,6 +73,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   };
 
   const handleApprove = async (employeeId: string) => {
+    if (!user) return;
     setLoading(employeeId);
     try {
       if (!user) throw new Error("User not found");
@@ -94,6 +96,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
   };
 
   const handleReject = async (employeeId: string) => {
+    if (!user) return;
     setLoading(employeeId);
     try {
       await deleteEmployee(employeeId);
@@ -182,7 +185,7 @@ export default function ReviewEmployeesClientPage({ pendingEmployees, sites }: {
                     </TableCell>
                     <TableCell className="text-right space-x-2">
                         <Button variant="outline" size="sm" asChild>
-                            <Link href={`/dashboard/employees/${emp.id}/edit`}>
+                            <Link href={`/dashboard/employees/register?employeeId=${emp.id}`}>
                                 <Pencil className="mr-2 h-4 w-4" /> Edit
                             </Link>
                         </Button>

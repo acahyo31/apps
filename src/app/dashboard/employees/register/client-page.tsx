@@ -33,12 +33,12 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { createEmployee } from '@/actions/employees';
+import { createEmployee, updateEmployee } from '@/actions/employees';
 import type { Employee, Position, Site, User, Candidate } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPositions } from '@/actions/positions';
 import { getSites } from '@/actions/sites';
-import { getCandidateById, updateCandidate } from '@/actions/candidates';
+import { getCandidateById } from '@/actions/candidates';
 import { useUser } from '@/contexts/user-context';
 
 
@@ -48,12 +48,14 @@ export default function RegisterEmployeeClientPage({
   positions: initialPositions,
   sites: initialSites,
   candidate,
+  employeeToEdit,
 }: {
   user: User;
   departments: any[];
   positions: Position[];
   sites: Site[];
   candidate: Candidate | null;
+  employeeToEdit: Employee | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -68,25 +70,40 @@ export default function RegisterEmployeeClientPage({
   const [employeeName, setEmployeeName] = useState('');
   const [siteLocation, setSiteLocation] = useState('');
 
+  const isEditing = !!employeeToEdit;
+
   const isProjectAdminWithOneSite = user.role === 'Admin Proyek' && initialSites.length === 1;
 
   useEffect(() => {
-    if (candidate) {
-      setEmployeeName(candidate.name);
+    const dataToLoad = employeeToEdit || candidate;
+    if (dataToLoad) {
+      setEmployeeName(dataToLoad.name);
       // Set siteLocation based on candidate or admin's single assigned site
-      setSiteLocation(candidate.siteLocation || (isProjectAdminWithOneSite ? initialSites[0].name : ''));
-      if (candidate.dateOfBirth) {
-        setDateOfBirth(new Date(candidate.dateOfBirth));
+      setSiteLocation(dataToLoad.siteLocation || (isProjectAdminWithOneSite ? initialSites[0].name : ''));
+      if (dataToLoad.dateOfBirth) {
+        setDateOfBirth(new Date(dataToLoad.dateOfBirth));
       }
-      const initialPosition = initialPositions.find(p => p.name === candidate.positionApplied);
+      
+      let initialPositionName = '';
+      if ('positionApplied' in dataToLoad) { // It's a Candidate
+        initialPositionName = dataToLoad.positionApplied;
+      } else if (dataToLoad.positions && dataToLoad.positions.length > 0) { // It's an Employee
+        initialPositionName = dataToLoad.positions[0];
+      }
+      
+      const initialPosition = initialPositions.find(p => p.name === initialPositionName);
       if (initialPosition) {
         setSelectedPositions([initialPosition.name]);
       }
+      if ('avatar' in dataToLoad) {
+        setPhotoPreview(dataToLoad.avatar || null);
+      }
+
     } else if (isProjectAdminWithOneSite) {
         // Auto-select project for Admin Proyek with one site
         setSiteLocation(initialSites[0].name);
     }
-  }, [candidate, isProjectAdminWithOneSite, initialSites, initialPositions]);
+  }, [candidate, employeeToEdit, isProjectAdminWithOneSite, initialSites, initialPositions]);
   
   const handleSiteChange = (value: string) => {
     setSiteLocation(value);
@@ -174,26 +191,36 @@ export default function RegisterEmployeeClientPage({
     
     try {
         if (!user) throw new Error("User session not found");
-        await createEmployee(employeeData, user.id, user.name, user.role);
+        
+        if (isEditing && employeeToEdit) {
+            await updateEmployee(employeeToEdit.id, employeeData, user.id, user.name, user.role);
+            toast({
+                title: 'Success!',
+                description: 'Data registrasi karyawan berhasil diperbarui.',
+            });
+            router.push('/dashboard/employees/review');
+        } else {
+            await createEmployee(employeeData, user.id, user.name, user.role);
 
-        // If created from a candidate, update candidate status
-        if (candidate?.id) {
-            await updateCandidate(candidate.id, { status: 'Diproses' }, user.id, user.name, user.role);
+            // If created from a candidate, update candidate status
+            if (candidate?.id) {
+                await updateCandidate(candidate.id, { status: 'Diproses' }, user.id, user.name, user.role);
+            }
+
+            toast({
+                title: 'Success!',
+                description: 'New employee has been registered and is pending verification.',
+            });
+            const redirectUrl = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard';
+            router.push(redirectUrl);
         }
-
-        toast({
-            title: 'Success!',
-            description: 'New employee has been registered and is pending verification.',
-        });
-        const redirectUrl = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard';
-        router.push(redirectUrl);
         router.refresh();
     } catch (error) {
         console.error(error);
         toast({
             variant: 'destructive',
             title: 'Error',
-            description: 'Failed to register new employee.',
+            description: 'Gagal memproses data karyawan.',
         });
     } finally {
         setLoading(false);
@@ -219,7 +246,7 @@ export default function RegisterEmployeeClientPage({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, 'PPP') : <span>Pick a date</span>}
+          {date ? format(date, 'PPP') : <span>Pilih tanggal</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">
@@ -265,7 +292,7 @@ export default function RegisterEmployeeClientPage({
           accept="image/png, image/jpeg, image/jpg, image/x-icon"
           onChange={onChange}
           className="max-w-sm"
-          required={required}
+          required={required && !preview}
         />
       </div>
     </div>
@@ -289,7 +316,7 @@ export default function RegisterEmployeeClientPage({
     )
   }
 
-  const backLink = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard';
+  const backLink = user.role === 'Rekrutmen' ? '/dashboard/recruitment/candidates' : '/dashboard/employees/review';
 
   return (
     <div className="space-y-6">
@@ -302,9 +329,9 @@ export default function RegisterEmployeeClientPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Registrasi Karyawan Baru</CardTitle>
+          <CardTitle>{isEditing ? 'Edit Registrasi Karyawan' : 'Registrasi Karyawan Baru'}</CardTitle>
           <CardDescription>
-            Isi formulir untuk mendaftarkan karyawan baru. Data akan diverifikasi oleh HR.
+            {isEditing ? 'Perbarui data registrasi karyawan.' : 'Isi formulir untuk mendaftarkan karyawan baru. Data akan diverifikasi oleh HR.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -318,7 +345,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="nik">NIK</Label>
-                        <Input id="nik" name="nik" placeholder="e.g. 3201..." required defaultValue={candidate?.nik || ''} />
+                        <Input id="nik" name="nik" placeholder="e.g. 3201..." required defaultValue={employeeToEdit?.nik || candidate?.nik || ''} disabled={isEditing} />
                     </div>
                     <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="name">Nama Lengkap</Label>
@@ -326,7 +353,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="placeOfBirth">Tempat Lahir</Label>
-                        <Input id="placeOfBirth" name="placeOfBirth" placeholder="e.g. Jakarta" required defaultValue={candidate?.placeOfBirth || ''} />
+                        <Input id="placeOfBirth" name="placeOfBirth" placeholder="e.g. Jakarta" required defaultValue={employeeToEdit?.placeOfBirth || candidate?.placeOfBirth || ''} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="dateOfBirth">Tanggal Lahir</Label>
@@ -334,7 +361,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="gender">Jenis Kelamin</Label>
-                        <Select name="gender" defaultValue={candidate?.gender}>
+                        <Select name="gender" defaultValue={employeeToEdit?.gender || candidate?.gender}>
                             <SelectTrigger id="gender"><SelectValue placeholder="Pilih Jenis Kelamin" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="Laki-laki">Laki-laki</SelectItem>
@@ -344,7 +371,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="maritalStatus">Status Perkawinan</Label>
-                        <Select name="maritalStatus" defaultValue={candidate?.maritalStatus}>
+                        <Select name="maritalStatus" defaultValue={employeeToEdit?.maritalStatus || candidate?.maritalStatus}>
                             <SelectTrigger id="maritalStatus"><SelectValue placeholder="Select status" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="single">Lajang</SelectItem>
@@ -355,7 +382,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2 md:col-span-3">
                         <Label htmlFor="address">Alamat</Label>
-                        <Input id="address" name="address" placeholder="e.g. 123 Main St, Anytown" required defaultValue={candidate?.address || ''} />
+                        <Input id="address" name="address" placeholder="e.g. 123 Main St, Anytown" required defaultValue={employeeToEdit?.address || candidate?.address || ''}/>
                     </div>
                 </CardContent>
             </Card>
@@ -365,19 +392,19 @@ export default function RegisterEmployeeClientPage({
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                         <Label htmlFor="email">Email Address</Label>
-                        <Input id="email" name="email" type="email" placeholder="e.g. john@example.com" defaultValue={candidate?.email || ''} />
+                        <Input id="email" name="email" type="email" placeholder="e.g. john@example.com" defaultValue={employeeToEdit?.email || candidate?.email || ''} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="phone">Phone Number</Label>
-                        <Input id="phone" name="phone" type="tel" placeholder="e.g. 08123456789" defaultValue={candidate?.phone || ''} />
+                        <Input id="phone" name="phone" type="tel" placeholder="e.g. 08123456789" defaultValue={employeeToEdit?.phone || candidate?.phone || ''} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="emergencyContactName">Nama Kontak Darurat</Label>
-                        <Input id="emergencyContactName" name="emergencyContactName" placeholder="e.g. Jane Doe" />
+                        <Input id="emergencyContactName" name="emergencyContactName" placeholder="e.g. Jane Doe" defaultValue={employeeToEdit?.emergencyContactName || ''} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="emergencyContactNumber">Nomor Kontak Darurat</Label>
-                        <Input id="emergencyContactNumber" name="emergencyContactNumber" placeholder="e.g. 08123456789" />
+                        <Input id="emergencyContactNumber" name="emergencyContactNumber" placeholder="e.g. 08123456789" defaultValue={employeeToEdit?.emergencyContactNumber || ''}/>
                     </div>
                 </CardContent>
             </Card>
@@ -429,7 +456,7 @@ export default function RegisterEmployeeClientPage({
               </Button>
               <Button type="submit" disabled={loading}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Daftarkan Karyawan
+                {isEditing ? 'Perbarui Data' : 'Daftarkan Karyawan'}
               </Button>
             </div>
           </form>

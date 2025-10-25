@@ -7,9 +7,10 @@ import { getDepartments } from '@/actions/departments';
 import { getPositions } from '@/actions/positions';
 import { getSites, getSitesByIds } from '@/actions/sites';
 import { getCandidateById } from '@/actions/candidates';
-import type { Candidate, Site } from '@/lib/types';
+import type { Candidate, Site, Employee } from '@/lib/types';
+import { getEmployee } from '@/actions/employees';
 
-export default async function RegisterEmployeePage({ searchParams }: { searchParams: { candidateId?: string } }) {
+export default async function RegisterEmployeePage({ searchParams }: { searchParams: { candidateId?: string, employeeId?: string } }) {
   const user = await getAdminSession();
   
   if (!user || !['Administrator', 'HR', 'Rekrutmen', 'Admin Proyek'].includes(user.role)) {
@@ -33,6 +34,12 @@ export default async function RegisterEmployeePage({ searchParams }: { searchPar
     candidate = await getCandidateById(searchParams.candidateId);
   }
 
+  let employee: Employee | null = null;
+  if (searchParams.employeeId) {
+    employee = await getEmployee(searchParams.employeeId);
+  }
+
+
   return (
     <RegisterEmployeeClientPage
       departments={departments}
@@ -40,6 +47,7 @@ export default async function RegisterEmployeePage({ searchParams }: { searchPar
       sites={availableSites}
       user={user}
       candidate={candidate}
+      employeeToEdit={employee}
     />
   );
 }
