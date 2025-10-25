@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getEmployee } from './actions/employees';
+import { getUser } from './actions/users';
 
 export async function middleware(request: NextRequest) {
   const adminSession = request.cookies.get('admin-session');
@@ -10,6 +11,11 @@ export async function middleware(request: NextRequest) {
 
   // If trying to access dashboard pages without an admin session, redirect to admin login
   if (pathname.startsWith('/dashboard') && !adminSession) {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  // If trying to access management-dashboard pages without an admin session, redirect to admin login
+  if (pathname.startsWith('/management-dashboard') && !adminSession) {
     return NextResponse.redirect(new URL('/', request.url));
   }
   
@@ -28,8 +34,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login/pj', request.url));
   }
 
-  // If already logged in as admin and trying to access a login page, redirect to dashboard
+  // If already logged in as admin and trying to access a login page, redirect to the correct dashboard
   if ((pathname === '/' || pathname.startsWith('/login')) && adminSession) {
+      try {
+        const sessionData = JSON.parse(adminSession.value);
+        if (sessionData.id) {
+          const user = await getUser(sessionData.id);
+          if (user?.reviewerRole) {
+            return NextResponse.redirect(new URL('/management-dashboard', request.url));
+          }
+        }
+      } catch (e) {
+        // Invalid cookie, let it proceed
+      }
       return NextResponse.redirect(new URL('/dashboard', request.url));
   }
   

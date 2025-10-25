@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -16,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog, Trash2 } from 'lucide-react';
+import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog, Trash2, Grid3x3 } from 'lucide-react';
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -72,6 +71,7 @@ const allMenus = [
   { id: 'finance-dashboard', label: 'Dasbor Keuangan' },
   { id: 'hse-dashboard', label: 'Dasbor HSE' },
   { id: 'disciplinary-dashboard', label: "Dasbor Disipliner" },
+  { id: 'management-portal', label: 'Portal Manajemen' },
   { id: 'employees', label: 'Daftar Karyawan' },
   { id: 'employee-register', label: "Registrasi Karyawan" },
   { id: 'employee-review', label: "Tinjau Registrasi" },
@@ -649,5 +649,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    

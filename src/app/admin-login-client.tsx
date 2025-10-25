@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -73,7 +74,11 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
         const result = await authenticateUser({ email, password }, 'admin', location || undefined);
 
         if (result.success) {
-            router.push('/dashboard');
+            if (result.userType === 'management') {
+                router.push('/management-dashboard');
+            } else {
+                router.push('/dashboard');
+            }
         } else {
             setError(T.authError(result.message || T.defaultError));
         }

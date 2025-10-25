@@ -17,7 +17,7 @@ export async function authenticateUser(
     { email, password }: Pick<User, 'email' | 'password'>, 
     userType: 'admin' | 'employee' | 'driver' | 'pj',
     location?: { latitude: number; longitude: number }
-): Promise<{ success: boolean; message: string; userType: 'admin' | 'employee' | 'driver' | 'pj' | null }> {
+): Promise<{ success: boolean; message: string; userType: 'admin' | 'employee' | 'driver' | 'pj' | 'management' | null }> {
     if (!email || !password) {
         return { success: false, message: 'Email and password are required.', userType: null };
     }
@@ -61,6 +61,11 @@ export async function authenticateUser(
                         description: `Admin user ${user.name} logged in.`,
                         ...logDetails
                     });
+
+                    // Redirect management roles to management portal
+                    if (user.reviewerRole) {
+                        return { success: true, message: 'Management login successful.', userType: 'management' };
+                    }
                     
                     return { success: true, message: 'Admin login successful.', userType: 'admin' };
                 }

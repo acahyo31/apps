@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import Link from "next/link";
@@ -58,7 +57,8 @@ import {
   UserSearch,
   UserSquare2,
   FileClock,
-  ClipboardEdit
+  ClipboardEdit,
+  Grid3x3
 } from "lucide-react";
 import type { AppSettings, User, Role, MenuOrderItem } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -71,6 +71,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'finance-dashboard', href: "/dashboard/finance-dashboard", icon: Landmark, label: "Dasbor Keuangan" },
   { id: 'hse-dashboard', href: "/dashboard/hse", icon: ShieldCheck, label: "Dasbor HSE" },
   { id: 'disciplinary-dashboard', href: "/dashboard/disciplinary-dashboard", icon: UserCog, label: "Dasbor Disipliner" },
+  { id: 'management-portal', href: "/management-dashboard", icon: Grid3x3, label: "Portal Manajemen" },
   
   // Kepegawaian
   { id: 'candidate-data', href: "/dashboard/recruitment/candidates", icon: UserSquare2, label: "Data Kandidat"},
@@ -139,6 +140,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'finance-dashboard' },
     { id: 'hse-dashboard' },
     { id: 'disciplinary-dashboard' },
+    { id: 'management-portal' },
     { id: 'finance' },
     { id: 'candidate-data' },
     { id: 'employees' },
@@ -342,5 +344,3 @@ export default function DashboardClientLayout({
     </SidebarProvider>
   );
 }
-
-    
