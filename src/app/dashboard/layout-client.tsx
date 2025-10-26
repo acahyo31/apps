@@ -104,7 +104,6 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'finance', href: "/dashboard/finance", icon: Landmark, label: "Laporan Transaksi" },
   
   // Penilaian Kinerja
-  { id: 'reports', href: "/dashboard/reports", icon: ClipboardCheck, label: "Penilaian Kinerja" },
   { id: 'team-review', href: "/dashboard/performance/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
 
   // Koperasi
@@ -163,7 +162,6 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'payment-requests' },
     { id: 'fuel-requests' },
     { id: 'koperasi-limit' },
-    { id: 'reports' },
     { id: 'team-review' },
     { id: 'koperasi-items' },
     { id: 'koperasi-orders' },

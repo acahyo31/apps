@@ -3,23 +3,24 @@
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
-import TeamReviewClientPage from './client-page';
+import TeamReviewClientPage from './review-client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
 import type { User, Employee, PerformanceReview, Site } from '@/lib/types';
 import { getUser, getUsers } from '@/actions/users';
 import { getSites } from '@/actions/sites';
+import { Separator } from '@/components/ui/separator';
 
 
 export default async function TeamReviewPage() {
   const sessionUser = await getAdminSession();
   
   if (!sessionUser || !sessionUser.reviewerRole) {
-    redirect('/dashboard');
+    redirect('/management-dashboard');
   }
   
   const reviewer = await getUser(sessionUser.id);
   if (!reviewer || !reviewer.reviewerRole) {
-    redirect('/dashboard');
+    redirect('/management-dashboard');
   }
 
 
@@ -38,13 +39,15 @@ export default async function TeamReviewPage() {
     // 1. Find all Team Leaders and HR staff
     const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader');
     const hrUsers = allUsers.filter(u => u.role === 'HR');
-    
+
+    // Add their corresponding employee IDs to the review list
     const emailsToFind = [...teamLeaders.map(u => u.email), ...hrUsers.map(u => u.email)];
     allEmployees.forEach(emp => {
       if (emp.email && emailsToFind.includes(emp.email)) {
         userIdsToReview.add(emp.id);
       }
     });
+    
 
     // 2. Find all team members under each Team Leader
     teamLeaders.forEach(leader => {
@@ -105,9 +108,9 @@ export default async function TeamReviewPage() {
       }
     });
     teamMembers = allEmployees.filter(emp => teamMemberIds.has(emp.id));
-
-  } else if (reviewer.reviewerRole === 'Team Leader' && reviewer.reviewScope) {
-    // Team Leaders review based on their scope
+  
+  } else if (reviewer.reviewerRole === 'Team Leader' && reviewer.reviewScope) { 
+    // Team Leaders review based on their defined scope
     const scope = reviewer.reviewScope;
     const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
     
@@ -121,7 +124,7 @@ export default async function TeamReviewPage() {
       if(inProject && inPosition) return true;
       if(inProject && !scope.positions) return true; 
       if(inPosition && !scope.projects) return true; 
-      
+
       return false;
     });
   }
@@ -130,16 +133,18 @@ export default async function TeamReviewPage() {
   const allReviewsPromises = teamMembers.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
   const allReviews: PerformanceReview[] = allReviewsArrays.flat().map(review => ({
-    ...review,
-    reviewDate: (review.reviewDate as Date).toISOString()
+      ...review,
+      reviewDate: (review.reviewDate as Date).toISOString()
   }));
   
   return (
-    <TeamReviewClientPage 
-        reviewer={reviewer}
-        teamMembers={teamMembers}
-        kpiDefinitions={kpis}
-        existingReviews={allReviews}
-    />
+    <div className="space-y-6">
+      <TeamReviewClientPage 
+          reviewer={reviewer}
+          teamMembers={teamMembers}
+          kpiDefinitions={kpis}
+          existingReviews={allReviews}
+      />
+    </div>
   );
 }
