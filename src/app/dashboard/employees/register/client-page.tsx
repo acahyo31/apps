@@ -40,6 +40,9 @@ import { getPositions } from '@/actions/positions';
 import { getSites } from '@/actions/sites';
 import { getCandidateById } from '@/actions/candidates';
 import { useUser } from '@/contexts/user-context';
+import { updateCandidate } from '@/actions/candidates';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 
 
 export default function RegisterEmployeeClientPage({
@@ -382,7 +385,7 @@ export default function RegisterEmployeeClientPage({
                     </div>
                     <div className="space-y-2 md:col-span-3">
                         <Label htmlFor="address">Alamat</Label>
-                        <Input id="address" name="address" placeholder="e.g. 123 Main St, Anytown" required defaultValue={employeeToEdit?.address || candidate?.address || ''}/>
+                        <Textarea id="address" name="address" placeholder="e.g. 123 Main St, Anytown" required defaultValue={employeeToEdit?.address || candidate?.address || ''}/>
                     </div>
                 </CardContent>
             </Card>
@@ -436,7 +439,7 @@ export default function RegisterEmployeeClientPage({
                             <div className="flex items-center gap-2">
                                 <Select value={positionToAdd} onValueChange={setPositionToAdd} disabled={!siteLocation}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder={!siteLocation ? "Pilih proyek dulu" : "Pilih jabatan"} />
+                                        <SelectValue placeholder={!siteLocation ? "Pilih proyek dulu" : "Pilih jabatan untuk ditambahkan"} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {filteredPositions.filter(p => !selectedPositions.some(posName => posName === p.name)).map((pos) => (
@@ -446,9 +449,24 @@ export default function RegisterEmployeeClientPage({
                                 </Select>
                                 <Button type="button" onClick={addPosition} disabled={!positionToAdd}><PlusCircle className="mr-2 h-4 w-4" /> Tambah</Button>
                             </div>
+                            <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
+                                {selectedPositions.length > 0 ? (
+                                    selectedPositions.map((posName) => (
+                                    <Badge key={posName} variant="secondary" className="flex items-center gap-2">
+                                        {posName}
+                                        <button type="button" onClick={() => removePosition(posName)} className="ml-1 rounded-full hover:bg-destructive/20 p-0.5">
+                                            <Trash2 className="h-3 w-3 text-destructive" />
+                                        </button>
+                                    </Badge>
+                                ))
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">Belum ada jabatan dipilih.</p>
+                                )}
+                            </div>
                     </div>
                 </CardContent>
             </Card>
+
 
             <div className="flex justify-end gap-2 pt-4">
               <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>
