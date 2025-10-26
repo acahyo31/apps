@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { getSettings } from '@/actions/settings';
 import { LocationProvider } from '@/contexts/location-context';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 // Helper to convert hex to HSL string
 const hexToHslString = (hex: string | undefined): string | undefined => {
@@ -71,11 +74,8 @@ export default async function RootLayout({
         ) : (
           settings.logo && <link rel="icon" href={settings.logo} type="image/x-icon" sizes="any" />
         )}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased" style={customStyles as React.CSSProperties}>
+      <body className={`${inter.variable} font-sans antialiased`} style={customStyles as React.CSSProperties}>
         <LocationProvider>
           {children}
         </LocationProvider>
