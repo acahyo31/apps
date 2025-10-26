@@ -29,6 +29,7 @@ import {
   Book,
   ShieldAlert,
   UserPlus,
+  FileClock,
 } from "lucide-react";
 import type { AppSettings, User, Role } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -41,6 +42,7 @@ const getNavItems = (lang: 'id' | 'en') => [
   { id: 'recruitment-stats', href: "/management-dashboard/recruitment-stats", icon: UserPlus, label: "Statistik Rekrutmen" },
   { id: 'work-log', href: "/management-dashboard/work-log", icon: Book, label: "Catatan Kerja" },
   { id: 'team-review', href: "/management-dashboard/team-review", icon: ClipboardEdit, label: "Penilaian Tim" },
+  { id: 'activity-log', href: "/management-dashboard/activity-log", icon: FileClock, label: "Log Aktivitas" },
 ];
 
 const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
@@ -49,7 +51,7 @@ const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; ic
     isActive ? "text-primary" : "text-muted-foreground hover:text-primary"
   )}>
     <Icon className="h-6 w-6" />
-    <span className="text-xs font-medium">{label}</span>
+    <span className="text-xs font-medium text-center">{label}</span>
   </Link>
 );
 
@@ -166,7 +168,7 @@ export default function ManagementClientLayout({
       
       {/* --- Mobile Bottom Navigation --- */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-background border-t border-border shadow-t-lg z-50">
-        <div className="grid grid-cols-5 h-full">
+        <div className="grid grid-cols-6 h-full">
           {navItems.map(item => (
             <BottomNavItem
               key={item.id}
