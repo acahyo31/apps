@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { Candidate } from '@/lib/types';
-import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, isEqual } from 'date-fns';
+import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isEqual } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { CalendarDays, Users, UserPlus, Calendar as CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,8 +31,10 @@ const getStatusVariant = (status: Candidate['status']) => {
 
 export default function RecruitmentStatsClientPage({ 
     initialCandidates,
+    recruiterStatsByDate
 }: { 
     initialCandidates: Candidate[];
+    recruiterStatsByDate: { name: string; count: number }[];
 }) {
   const [filter, setFilter] = useState<FilterType>('today');
   const [recruiterDate, setRecruiterDate] = useState<Date | undefined>(new Date());
@@ -110,7 +112,6 @@ export default function RecruitmentStatsClientPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.todayCount}</div>
-            <p className="text-xs text-muted-foreground">Total kandidat baru yang masuk hari ini.</p>
           </CardContent>
         </Card>
         <Card>
@@ -120,7 +121,6 @@ export default function RecruitmentStatsClientPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.thisWeekCount}</div>
-            <p className="text-xs text-muted-foreground">Total kandidat baru minggu ini.</p>
           </CardContent>
         </Card>
         <Card>
@@ -130,7 +130,6 @@ export default function RecruitmentStatsClientPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.thisMonthCount}</div>
-            <p className="text-xs text-muted-foreground">Total kandidat baru bulan ini.</p>
           </CardContent>
         </Card>
       </div>
@@ -152,7 +151,7 @@ export default function RecruitmentStatsClientPage({
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {recruiterDate ? format(recruiterDate, "PPP") : <span>Pilih tanggal</span>}
+                            {recruiterDate && isClient ? format(recruiterDate, "PPP") : <span>Pilih tanggal</span>}
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="end">
