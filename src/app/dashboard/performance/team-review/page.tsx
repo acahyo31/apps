@@ -33,33 +33,35 @@ export default async function TeamReviewPage() {
   let teamMembers: Employee[] = [];
   
   if (reviewer.reviewerRole === 'Direksi') {
-    // Direksi can review all Team Leaders, HR staff, and their team members
     const userIdsToReview = new Set<string>();
-    const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader');
-    
-    allUsers.forEach(u => {
-      // Add all Team Leaders and HR staff
-      if (u.reviewerRole === 'Team Leader' || u.role === 'HR') {
-        userIdsToReview.add(u.id);
-      }
-    });
 
-    // Add all team members under each Team Leader
+    // 1. Find all Team Leaders and HR staff
+    const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader');
+    const hrUsers = allUsers.filter(u => u.role === 'HR');
+    
+    // Add them to the review list
+    teamLeaders.forEach(leader => userIdsToReview.add(leader.id));
+    hrUsers.forEach(hr => userIdsToReview.add(hr.id));
+
+    // 2. Find all team members under each Team Leader
     teamLeaders.forEach(leader => {
         const scope = leader.reviewScope;
         if (scope) {
+            // Add individually assigned employees
             if(scope.employees) scope.employees.forEach(id => userIdsToReview.add(id));
             
             const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
+            
+            // Add employees matching project/position scope
             allEmployees.forEach(emp => {
                 if (emp.employeeStatus !== 'active') return;
 
                 const inProject = projectNames.length > 0 && emp.siteLocation && projectNames.includes(emp.siteLocation);
                 const inPosition = scope.positions && scope.positions.length > 0 && emp.positions?.some(p => scope.positions!.includes(p));
 
-                if(inProject && inPosition) userIdsToReview.add(emp.id);
-                else if(inProject && !scope.positions) userIdsToReview.add(emp.id);
-                else if(inPosition && !scope.projects) userIdsToReview.add(emp.id);
+                if(inProject && !scope.positions) userIdsToReview.add(emp.id); // All in project
+                else if(inPosition && !scope.projects) userIdsToReview.add(emp.id); // All in position
+                else if(inProject && inPosition) userIdsToReview.add(emp.id); // In project and position
             });
         }
     });
@@ -67,6 +69,7 @@ export default async function TeamReviewPage() {
     // Filter out the reviewer themselves
     userIdsToReview.delete(reviewer.id);
     
+    // Get the final list of employees to be reviewed
     teamMembers = allEmployees.filter(emp => userIdsToReview.has(emp.id));
 
   } else if (reviewer.reviewerRole === 'HR') {
