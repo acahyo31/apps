@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Link from "next/link";
@@ -47,9 +48,8 @@ const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; ic
     "flex flex-col items-center justify-center gap-1 w-full h-full p-2 transition-colors duration-200",
     isActive ? "text-primary" : "text-muted-foreground hover:text-primary"
   )}>
-    <div className={cn("flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300", isActive && "bg-primary text-primary-foreground")}>
-        <Icon className="h-6 w-6" />
-    </div>
+    <Icon className="h-6 w-6" />
+    <span className="text-xs font-medium">{label}</span>
   </Link>
 );
 
@@ -87,6 +87,7 @@ export default function ManagementClientLayout({
   }
 
   const activeLabel = getActiveLabel();
+  const logoutLabel = lang === 'id' ? 'Keluar' : 'Log Out';
 
   return (
     <SidebarProvider>
@@ -137,9 +138,9 @@ export default function ManagementClientLayout({
               </span>
             </div>
           </div>
-          <SidebarMenuButton onClick={handleLogout} tooltip={{ children: 'Keluar' }}>
+          <SidebarMenuButton onClick={handleLogout} tooltip={{ children: logoutLabel }}>
               <LogOut />
-              <span>Keluar</span>
+              <span>{logoutLabel}</span>
             </SidebarMenuButton>
         </SidebarFooter>
       </Sidebar>
