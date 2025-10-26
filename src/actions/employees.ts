@@ -99,7 +99,9 @@ export async function getEmployees({ siteId, siteIds, shiftName }: { siteId?: st
 // Get a single employee by ID
 export async function getEmployee(id: string): Promise<Employee | null> {
   try {
-    const docRef = doc(db, 'employees', id);
+    // Sanitize the ID to remove any invisible characters or unwanted artifacts
+    const sanitizedId = id.replace(/[^a-zA-Z0-9]/g, '');
+    const docRef = doc(db, 'employees', sanitizedId);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
@@ -257,6 +259,11 @@ export async function updateEmployee(
   } else {
       // Avoid overwriting the existing password with an empty one
       delete employeeData.password;
+  }
+  
+  // Sanitize NIK if it's being updated
+  if (employeeData.nik) {
+    employeeData.nik = employeeData.nik.replace(/[^a-zA-Z0-9]/g, '');
   }
 
   const docRef = doc(db, 'employees', id);
