@@ -154,6 +154,8 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
             const worksheet = workbook.Sheets[sheetName];
             const json = XLSX.utils.sheet_to_json(worksheet) as any[];
 
+            if (!user) throw new Error('User session not found.');
+
             for (const row of json) {
                 // Convert date objects to strings before sending to server action
                 const processedRow = { ...row };
@@ -164,7 +166,7 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
                     }
                 });
 
-                await createEmployee(processedRow as Partial<Employee>, user?.role);
+                await createEmployee(processedRow as Partial<Employee>, user.id, user.name, user.role);
             }
             
             toast({
@@ -316,7 +318,7 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteSelected} disabled={isPending}>
+                        <AlertDialogAction onClick={() => handleDeleteSelected()} disabled={isPending}>
                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Lanjutkan
                         </AlertDialogAction>
