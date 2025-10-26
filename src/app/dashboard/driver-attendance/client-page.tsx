@@ -44,9 +44,10 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
   const filteredRecords = useMemo(() => {
     return records.filter(rec => {
       const recordDate = new Date(rec.timestamp as any);
+      const fromDate = dateRange?.from ? new Date(dateRange.from.setHours(0, 0, 0, 0)) : null;
+      const toDate = dateRange?.to ? new Date(dateRange.to.setHours(23, 59, 59, 999)) : fromDate;
       const matchesDriver = driverFilter === '' || rec.driverName.toLowerCase().includes(driverFilter.toLowerCase());
-      const matchesDate = !dateRange || 
-        (recordDate >= (dateRange.from || new Date(0)) && recordDate <= (dateRange.to || new Date()));
+      const matchesDate = !fromDate || (recordDate >= fromDate && recordDate <= (toDate || new Date()));
       return matchesDriver && matchesDate;
     });
   }, [records, driverFilter, dateRange]);
@@ -160,7 +161,7 @@ export default function DriverAttendanceClientPage({ initialRecords }: { initial
               {filteredRecords.length > 0 ? (
                 filteredRecords.map(rec => (
                   <TableRow key={rec.id}>
-                    <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM yyyy, HH:mm') : 'Loading...'}</TableCell>
+                    <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM yyyy, HH:mm') : ''}</TableCell>
                     <TableCell className="font-medium">{rec.driverName}</TableCell>
                     <TableCell>
                       <Badge variant={getTypeVariant(rec.type)}>

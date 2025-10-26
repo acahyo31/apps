@@ -44,9 +44,10 @@ export default function PjAttendanceClientPage({ initialRecords }: { initialReco
   const filteredRecords = useMemo(() => {
     return records.filter(rec => {
       const recordDate = new Date(rec.timestamp as any);
+      const fromDate = dateRange?.from ? new Date(dateRange.from.setHours(0, 0, 0, 0)) : null;
+      const toDate = dateRange?.to ? new Date(dateRange.to.setHours(23, 59, 59, 999)) : fromDate;
       const matchesPj = pjFilter === '' || rec.pjName.toLowerCase().includes(pjFilter.toLowerCase());
-      const matchesDate = !dateRange || 
-        (recordDate >= (dateRange.from || new Date(0)) && recordDate <= (dateRange.to || new Date()));
+      const matchesDate = !fromDate || (recordDate >= fromDate && recordDate <= (toDate || new Date()));
       return matchesPj && matchesDate;
     });
   }, [records, pjFilter, dateRange]);
@@ -161,7 +162,7 @@ export default function PjAttendanceClientPage({ initialRecords }: { initialReco
               {filteredRecords.length > 0 ? (
                 filteredRecords.map(rec => (
                   <TableRow key={rec.id}>
-                    <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM yyyy, HH:mm') : 'Loading...'}</TableCell>
+                    <TableCell>{isClient ? format(new Date(rec.timestamp as any), 'dd MMM yyyy, HH:mm') : ''}</TableCell>
                     <TableCell className="font-medium">{rec.pjName}</TableCell>
                     <TableCell>
                       <Badge variant={getTypeVariant(rec.type)}>

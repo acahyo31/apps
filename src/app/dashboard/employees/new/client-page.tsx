@@ -38,6 +38,7 @@ import { createEmployee } from '@/actions/employees';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import QuickNikCheck from '../../quick-nik-check';
 
 type SelectedPosition = {
     id: string;
@@ -86,12 +87,16 @@ export default function NewEmployeePageClient({
   positions,
   sites,
   candidate,
+  allEmployees,
+  allCandidates
 }: {
   user: User;
   departments: Department[];
   positions: Position[];
   sites: Site[];
   candidate: Candidate | null;
+  allEmployees: Employee[],
+  allCandidates: Candidate[]
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -285,6 +290,8 @@ export default function NewEmployeePageClient({
           Kembali ke Daftar Karyawan
         </Link>
       </Button>
+
+      <QuickNikCheck allEmployees={allEmployees} allCandidates={allCandidates} />
 
       <Card>
         <CardHeader>

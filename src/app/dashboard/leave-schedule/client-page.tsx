@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import {
@@ -32,6 +32,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { LeaveRequest, User } from '@/lib/types';
 import { getLeaveRequests, updateLeaveRequestStatus, deleteLeaveRequest, approveLeaveRequestByHR } from '@/actions/leave';
 import { useUser } from '@/contexts/user-context';
+import { useRouter } from 'next/navigation';
 
 const getStatusVariant = (status: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
   switch (status) {
@@ -50,66 +51,86 @@ const getStatusVariant = (status: string): 'default' | 'secondary' | 'destructiv
 
 export default function LeaveScheduleClientPage({ initialRequests }: { initialRequests: LeaveRequest[] }) {
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>(initialRequests);
+  const [isProcessing, startProcessing] = useTransition();
   const { toast } = useToast();
   const user = useUser();
+  const router = useRouter();
 
   useEffect(() => {
     setLeaveRequests(initialRequests);
   }, [initialRequests]);
   
+  const updateRequestStatus = (id: string, newStatus: LeaveRequest['status']) => {
+    setLeaveRequests(prevRequests => 
+      prevRequests.map(req => 
+        req.id === id ? { ...req, status: newStatus } : req
+      )
+    );
+  };
+  
+  const removeRequestFromState = (id: string) => {
+    setLeaveRequests(prevRequests => prevRequests.filter(req => req.id !== id));
+  }
+
 
   const handleAdminProyekApproval = async (id: string, status: 'Approved by Admin Proyek' | 'Rejected') => {
-    try {
-        await updateLeaveRequestStatus(id, status);
-        toast({
-            title: 'Success!',
-            description: `Leave request has been ${status === 'Rejected' ? 'rejected' : 'approved'}.`,
-        });
-        const updatedRequests = await getLeaveRequests();
-        setLeaveRequests(updatedRequests);
-    } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to update leave request status.',
-        });
-    }
+    if (!user) return;
+    startProcessing(async () => {
+      try {
+          await updateLeaveRequestStatus(id, status, { id: user.id, name: user.name, role: user.role });
+          toast({
+              title: 'Success!',
+              description: `Leave request has been ${status === 'Rejected' ? 'rejected' : 'approved'}.`,
+          });
+          updateRequestStatus(id, status);
+      } catch (error) {
+          toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: 'Failed to update leave request status.',
+          });
+      }
+    });
   };
 
   const handleHrApproval = async (id: string) => {
-    try {
-        await approveLeaveRequestByHR(id);
-        toast({
-            title: 'Success!',
-            description: 'Leave request has been finalized and approved.',
-        });
-        const updatedRequests = await getLeaveRequests();
-        setLeaveRequests(updatedRequests);
-    } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to approve leave request.',
-        });
-    }
+    if (!user) return;
+    startProcessing(async () => {
+      try {
+          await approveLeaveRequestByHR(id, { id: user.id, name: user.name, role: user.role });
+          toast({
+              title: 'Success!',
+              description: 'Leave request has been finalized and approved.',
+          });
+          updateRequestStatus(id, 'Approved');
+      } catch (error) {
+          toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: 'Failed to approve leave request.',
+          });
+      }
+    });
   };
   
   const handleDelete = async (id: string) => {
-    try {
-        await deleteLeaveRequest(id);
-        toast({
-            title: 'Success!',
-            description: 'Leave request has been deleted.',
-        });
-        const updatedRequests = await getLeaveRequests();
-        setLeaveRequests(updatedRequests);
-    } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to delete leave request.',
-        });
-    }
+    if (!user) return;
+    startProcessing(async () => {
+      try {
+          await deleteLeaveRequest(id, { id: user.id, name: user.name, role: user.role });
+          toast({
+              title: 'Success!',
+              description: 'Leave request has been deleted.',
+          });
+          removeRequestFromState(id);
+      } catch (error) {
+          toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: 'Failed to delete leave request.',
+          });
+      }
+    });
   };
 
   if (!user) {
@@ -171,9 +192,9 @@ export default function LeaveScheduleClientPage({ initialRequests }: { initialRe
                     <TableCell className="text-right">
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
+                            <Button variant="ghost" className="h-8 w-8 p-0" disabled={isProcessing}>
                             <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
+                            {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreHorizontal className="h-4 w-4" />}
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">

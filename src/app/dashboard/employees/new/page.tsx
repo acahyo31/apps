@@ -4,8 +4,9 @@ import NewEmployeePageClient from './client-page';
 import { getDepartments } from '@/actions/departments';
 import { getPositions } from '@/actions/positions';
 import { getSites } from '@/actions/sites';
-import { getCandidateById } from '@/actions/candidates';
+import { getCandidateById, getCandidates } from '@/actions/candidates';
 import type { Candidate } from '@/lib/types';
+import { getEmployees } from '@/actions/employees';
 
 export default async function NewEmployeePage({ searchParams }: { searchParams: { candidateId?: string } }) {
   const user = await getAdminSession();
@@ -14,10 +15,12 @@ export default async function NewEmployeePage({ searchParams }: { searchParams: 
     redirect('/dashboard');
   }
 
-  const [departments, positions, sites] = await Promise.all([
+  const [departments, positions, sites, allEmployees, allCandidates] = await Promise.all([
     getDepartments(),
     getPositions(),
     getSites(),
+    getEmployees(),
+    getCandidates()
   ]);
 
   let candidate: Candidate | null = null;
@@ -32,6 +35,8 @@ export default async function NewEmployeePage({ searchParams }: { searchParams: 
       sites={sites}
       user={user}
       candidate={candidate}
+      allEmployees={allEmployees}
+      allCandidates={allCandidates}
     />
   );
 }
