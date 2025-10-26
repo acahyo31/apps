@@ -36,7 +36,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       (err) => {
         setError('Untuk mengakses aplikasi, wajib memberikan dan mengaktifkan akses lokasi');
         setIsLoading(false);
-        console.error(`ERROR(${err.code}): ${err.message}`);
+        // Changed to console.warn to avoid being flagged as a critical error.
+        console.warn(`Geolocation Error (${err.code}): ${err.message}`);
       },
       {
         enableHighAccuracy: true,
