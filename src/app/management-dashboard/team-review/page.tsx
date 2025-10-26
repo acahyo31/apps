@@ -6,7 +6,7 @@ import { getEmployees } from '@/actions/employees';
 import TeamReviewClientPage from './review-client-page';
 import PerformanceReportClientPage from '@/app/dashboard/reports/client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
-import type { User, Employee, PerformanceReview } from '@/lib/types';
+import type { User, Employee, PerformanceReview, Site } from '@/lib/types';
 import { getUser } from '@/actions/users';
 import { getSites } from '@/actions/sites';
 import { Separator } from '@/components/ui/separator';
@@ -23,26 +23,39 @@ export default async function TeamReviewPage() {
     redirect('/management-dashboard');
   }
 
-  const [allEmployees, kpis, sites] = await Promise.all([
-    getEmployees(),
+  const [allEmployees, kpis, allSites] = await Promise.all([
+    getEmployees({}),
     getKpiDefinitions(),
     getSites(),
   ]);
 
   let teamMembers: Employee[] = [];
-  let reportableEmployees: Employee[] = [];
 
+  // HR and Direksi can review all employees
   if (reviewer.reviewerRole === 'HR' || reviewer.reviewerRole === 'Direksi') {
-    const activeEmployees = allEmployees.filter(emp => emp.employeeStatus === 'active');
-    teamMembers = activeEmployees.filter(emp => emp.id !== reviewer.id);
-    reportableEmployees = activeEmployees.filter(emp => emp.reportsTo);
-  } else {
-    teamMembers = allEmployees.filter(emp => emp.reportsTo === reviewer.id && emp.employeeStatus === 'active');
-    reportableEmployees = teamMembers;
+    teamMembers = allEmployees.filter(emp => emp.id !== reviewer.id && emp.employeeStatus === 'active');
+  } else if (reviewer.reviewScope) {
+    // Team Leaders review based on their defined scope
+    const scope = reviewer.reviewScope;
+    const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
+    
+    teamMembers = allEmployees.filter(emp => {
+      if (emp.id === reviewer.id || emp.employeeStatus !== 'active') return false;
+      if (scope.employees?.includes(emp.id)) return true;
+
+      const inProject = projectNames.length > 0 && emp.siteLocation && projectNames.includes(emp.siteLocation);
+      const inPosition = scope.positions && scope.positions.length > 0 && emp.positions?.some(p => scope.positions!.includes(p));
+      
+      if(inProject && inPosition) return true;
+      if(inProject && !scope.positions) return true; // all positions in project
+      if(inPosition && !scope.projects) return true; // specific positions across all projects
+
+      return false;
+    });
   }
   
-  // Fetch all reviews for all employees. This could be optimized if performance is an issue.
-  const allReviewsPromises = allEmployees.map(emp => getReviewsForEmployee(emp.id));
+  // Pre-fetch all reviews for all team members
+  const allReviewsPromises = teamMembers.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
   const allReviews: PerformanceReview[] = allReviewsArrays.flat().map(review => ({
       ...review,
@@ -61,8 +74,8 @@ export default async function TeamReviewPage() {
       <Separator className="my-8" />
       
       <PerformanceReportClientPage
-        employees={reportableEmployees}
-        sites={sites}
+        employees={teamMembers} // Report on the same team members
+        sites={allSites}
         allReviews={allReviews}
         kpiDefinitions={kpis}
       />

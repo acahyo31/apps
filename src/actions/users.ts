@@ -121,60 +121,24 @@ export async function updateUser(id: string, user: Partial<User>): Promise<void>
     userData.positionName = null;
   }
   
-  // Ensure reportsTo is either a string or deleted (if undefined)
-  if (user.reportsTo === undefined) {
-    userData.reportsTo = null;
+  // Handle reviewerRole update
+  if (user.reviewerRole === '_none_') {
+    userData.reviewerRole = null;
   }
+  
+  // Clean up reviewScope: remove empty arrays
+  if (userData.reviewScope) {
+    if (userData.reviewScope.projects?.length === 0) delete userData.reviewScope.projects;
+    if (userData.reviewScope.positions?.length === 0) delete userData.reviewScope.positions;
+    if (userData.reviewScope.employees?.length === 0) delete userData.reviewScope.employees;
+    if (Object.keys(userData.reviewScope).length === 0) {
+      userData.reviewScope = null;
+    }
+  }
+
 
   await updateDoc(docRef, userData);
 }
-
-// New function to update team structure
-export async function updateTeamStructure(leaderId: string, memberPositions: string[]): Promise<void> {
-  if (!memberPositions || memberPositions.length === 0) {
-    throw new Error('No positions specified.');
-  }
-
-  const employeesRef = collection(db, 'employees');
-  const q = query(employeesRef, where('positions', 'array-contains-any', memberPositions));
-  const querySnapshot = await getDocs(q);
-
-  if (querySnapshot.empty) {
-    throw new Error('No employees found with the specified positions.');
-  }
-
-  const batch = writeBatch(db);
-  querySnapshot.forEach((employeeDoc) => {
-    // Don't make the leader report to themselves
-    if (employeeDoc.id !== leaderId) {
-      const docRef = doc(db, 'employees', employeeDoc.id);
-      batch.update(docRef, { reportsTo: leaderId });
-    }
-  });
-
-  await batch.commit();
-}
-
-// New function to remove team structure
-export async function removeTeamStructure(leaderId: string): Promise<void> {
-  const employeesRef = collection(db, 'employees');
-  const q = query(employeesRef, where('reportsTo', '==', leaderId));
-  const querySnapshot = await getDocs(q);
-
-  if (querySnapshot.empty) {
-    // No one reports to this leader, nothing to do.
-    return;
-  }
-
-  const batch = writeBatch(db);
-  querySnapshot.forEach((employeeDoc) => {
-    const docRef = doc(db, 'employees', employeeDoc.id);
-    batch.update(docRef, { reportsTo: null });
-  });
-
-  await batch.commit();
-}
-
 
 // Delete a user
 export async function deleteUser(id: string): Promise<void> {

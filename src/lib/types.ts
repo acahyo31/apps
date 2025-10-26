@@ -66,8 +66,15 @@ export type Employee = {
   };
   contractWarningDays?: number;
   separationReason?: string;
-  reportsTo?: string; // ID of the manager/leader
+  reportsTo?: string; // Legacy field, to be phased out
 };
+
+export type ReviewScope = {
+  projects?: string[]; // site Ids
+  positions?: string[]; // position names
+  employees?: string[]; // employee Ids
+};
+
 
 export type KpiDefinition = {
   id: string;
@@ -158,6 +165,7 @@ export type User = {
     shiftAccess?: 'all' | 'assigned';
     shiftName?: 'Regular' | 'Shift A' | 'Shift B';
     reviewerRole?: 'Team Leader' | 'Direksi' | 'HR';
+    reviewScope?: ReviewScope;
 };
 
 export type Role = {
