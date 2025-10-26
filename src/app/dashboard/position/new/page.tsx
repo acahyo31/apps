@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { getSites } from '@/actions/sites';
+import { getSitesByIds, getSites } from '@/actions/sites';
 import type { Site, User } from '@/lib/types';
 import { useUser } from '@/contexts/user-context';
 
@@ -43,20 +43,19 @@ export default function NewPositionPage() {
     const [allSites, setAllSites] = useState<Site[]>([]);
     
     useEffect(() => {
-        if (!user || (user.role !== 'Administrator' && user.role !== 'HR')) {
+        if (!user || !['Administrator', 'HR', 'Admin Proyek'].includes(user.role)) {
             router.push('/dashboard');
         }
         const fetchSites = async () => {
-            const siteData = await getSites();
+            const siteData = (user?.role === 'Admin Proyek' && user.siteIds) 
+                ? await getSitesByIds(user.siteIds) 
+                : await getSites();
             setAllSites(siteData);
         };
-        fetchSites();
+        if(user) {
+            fetchSites();
+        }
     }, [user, router]);
-
-    const availableSites = (user?.role === 'Admin Proyek' && user.siteIds)
-        ? allSites.filter(site => user.siteIds?.includes(site.id))
-        : allSites;
-
 
     const addAllowance = () => {
         setAllowances([...allowances, { id: Date.now() }]);
@@ -129,13 +128,13 @@ export default function NewPositionPage() {
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="projectName">Nama Proyek</Label>
-                    <Select name="projectName" defaultValue={availableSites.length === 1 ? availableSites[0].name : '_none_'}>
-                        <SelectTrigger id="projectName" disabled={availableSites.length === 1}>
+                    <Select name="projectName" defaultValue={allSites.length === 1 ? allSites[0].name : '_none_'}>
+                        <SelectTrigger id="projectName" disabled={allSites.length === 1}>
                             <SelectValue placeholder="Pilih Proyek" />
                         </SelectTrigger>
                         <SelectContent>
                              <SelectItem value="_none_">Tidak ada (Jabatan Umum)</SelectItem>
-                            {availableSites.map((site) => (
+                            {allSites.map((site) => (
                                 <SelectItem key={site.id} value={site.name}>{site.name}</SelectItem>
                             ))}
                         </SelectContent>

@@ -91,8 +91,8 @@ export default function PositionClientPage({ initialPositions }: { initialPositi
         title: 'Success!',
         description: 'Position has been deleted.',
       });
-      const data = await getPositions();
-      setPositions(data);
+      // Instead of re-fetching, just update the state
+      setPositions(prev => prev.filter(p => p.id !== id));
     } catch (error) {
        toast({
         variant: 'destructive',
@@ -114,7 +114,7 @@ export default function PositionClientPage({ initialPositions }: { initialPositi
                         Kelola jabatan perusahaan dan detail gaji terkait, dikelompokkan berdasarkan proyek.
                     </CardDescription>
                 </div>
-                {user && (user.role === 'Administrator' || user.role === 'HR') && (
+                {user && (user.role === 'Administrator' || user.role === 'HR' || user.role === 'Admin Proyek') && (
                   <Button asChild>
                       <Link href="/dashboard/position/new">
                           <PlusCircle className="mr-2 h-4 w-4" />
