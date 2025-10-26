@@ -3,10 +3,10 @@
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
-import TeamReviewClientPage from '@/app/dashboard/performance/team-review/client-page';
+import TeamReviewClientPage from './review-client-page';
 import PerformanceReportClientPage from '@/app/dashboard/reports/client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
-import type { User, Employee, KpiDefinition, PerformanceReview } from '@/lib/types';
+import type { User, Employee, PerformanceReview } from '@/lib/types';
 import { getUser } from '@/actions/users';
 import { getSites } from '@/actions/sites';
 import { Separator } from '@/components/ui/separator';
@@ -44,10 +44,10 @@ export default async function TeamReviewPage() {
   // Fetch all reviews for all employees. This could be optimized if performance is an issue.
   const allReviewsPromises = allEmployees.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
-  const allReviews = allReviewsArrays.flat().map(review => ({
+  const allReviews: PerformanceReview[] = allReviewsArrays.flat().map(review => ({
       ...review,
       reviewDate: (review.reviewDate as Date).toISOString()
-  })) as PerformanceReview[];
+  }));
   
   return (
     <div className="space-y-6">

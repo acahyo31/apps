@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
 import TeamReviewClientPage from './client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
-import type { User, Employee, KpiDefinition, PerformanceReview } from '@/lib/types';
+import type { User, Employee, PerformanceReview } from '@/lib/types';
 import { getUser } from '@/actions/users';
 
 
@@ -40,7 +40,10 @@ export default async function TeamReviewPage() {
   // Pre-fetch all reviews for the team members to check for existing submissions
   const allReviewsPromises = teamMembers.map(emp => getReviewsForEmployee(emp.id));
   const allReviewsArrays = await Promise.all(allReviewsPromises);
-  const allReviews = allReviewsArrays.flat();
+  const allReviews: PerformanceReview[] = allReviewsArrays.flat().map(review => ({
+    ...review,
+    reviewDate: (review.reviewDate as Date).toISOString()
+  }));
   
   return (
     <TeamReviewClientPage 
