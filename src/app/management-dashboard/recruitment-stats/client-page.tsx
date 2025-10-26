@@ -7,13 +7,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import type { Candidate } from '@/lib/types';
-import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isEqual } from 'date-fns';
+import { format, startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isEqual, isWithinInterval } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { CalendarDays, Users, UserPlus, Calendar as CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
 
 type FilterType = 'today' | 'thisWeek' | 'thisMonth';
 
@@ -31,10 +32,8 @@ const getStatusVariant = (status: Candidate['status']) => {
 
 export default function RecruitmentStatsClientPage({ 
     initialCandidates,
-    recruiterStatsByDate
 }: { 
     initialCandidates: Candidate[];
-    recruiterStatsByDate: { name: string; count: number }[];
 }) {
   const [filter, setFilter] = useState<FilterType>('today');
   const [recruiterDate, setRecruiterDate] = useState<Date | undefined>(new Date());
@@ -104,7 +103,7 @@ export default function RecruitmentStatsClientPage({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Kandidat Hari Ini</CardTitle>
