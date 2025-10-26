@@ -43,12 +43,15 @@ export default function NewPositionPage() {
     const [allSites, setAllSites] = useState<Site[]>([]);
     
     useEffect(() => {
+        if (!user || (user.role !== 'Administrator' && user.role !== 'HR')) {
+            router.push('/dashboard');
+        }
         const fetchSites = async () => {
             const siteData = await getSites();
             setAllSites(siteData);
         };
         fetchSites();
-    }, []);
+    }, [user, router]);
 
     const availableSites = (user?.role === 'Admin Proyek' && user.siteIds)
         ? allSites.filter(site => user.siteIds?.includes(site.id))
@@ -66,7 +69,7 @@ export default function NewPositionPage() {
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!user) {
-            toast({ variant: 'destructive', title: "Error", description: "User session not found." });
+            toast({ variant: "destructive", title: "Error", description: "User session not found." });
             return;
         }
 

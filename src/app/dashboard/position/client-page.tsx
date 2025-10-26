@@ -114,12 +114,14 @@ export default function PositionClientPage({ initialPositions }: { initialPositi
                         Kelola jabatan perusahaan dan detail gaji terkait, dikelompokkan berdasarkan proyek.
                     </CardDescription>
                 </div>
-                <Button asChild>
-                    <Link href="/dashboard/position/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Tambah Jabatan
-                    </Link>
-                </Button>
+                {user && (user.role === 'Administrator' || user.role === 'HR') && (
+                  <Button asChild>
+                      <Link href="/dashboard/position/new">
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Tambah Jabatan
+                      </Link>
+                  </Button>
+                )}
             </div>
           </CardHeader>
       </Card>
