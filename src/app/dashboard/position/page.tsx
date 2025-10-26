@@ -4,7 +4,8 @@ import PositionClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getSitesByIds } from '@/actions/sites';
-import { useUser } from '@/contexts/user-context';
+import { UserProvider } from '@/contexts/user-context';
+
 
 export default async function PositionPage() {
   const user = await getAdminSession();
