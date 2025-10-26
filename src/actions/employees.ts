@@ -142,11 +142,13 @@ export async function createEmployee(
     employeeData.canGeneratePayslip = employee.canGeneratePayslip === true || (employee as any).canGeneratePayslip === 'on';
 
     
-    // Use NIK as the employeeId
-    const employeeId = employee.nik;
+    // Use NIK as the employeeId and sanitize it
+    let employeeId = employee.nik;
     if (!employeeId) {
         throw new Error("NIK is required to create an employee.");
     }
+    employeeId = employeeId.replace(/[^a-zA-Z0-9]/g, '');
+    employeeData.nik = employeeId; // Ensure the stored NIK is also sanitized
     
     // Handle positions
     if (typeof employee.positions === 'string') {
@@ -193,7 +195,7 @@ export async function createEmployee(
         userName: actorName,
         userRole: actorRole || 'Unknown',
         action: 'CREATE_EMPLOYEE',
-        description: `Created new employee: ${employee.name} (NIK: ${employee.nik})`,
+        description: `Created new employee: ${employee.name} (NIK: ${employeeId})`,
     });
 
 
@@ -313,3 +315,4 @@ export async function updateKoperasiLimitPeriode(
 
   await batch.commit();
 }
+
