@@ -39,9 +39,12 @@ export default async function TeamReviewPage() {
     const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader');
     const hrUsers = allUsers.filter(u => u.role === 'HR');
     
-    // Add them to the review list
-    teamLeaders.forEach(leader => userIdsToReview.add(leader.id));
-    hrUsers.forEach(hr => userIdsToReview.add(hr.id));
+    const emailsToFind = [...teamLeaders.map(u => u.email), ...hrUsers.map(u => u.email)];
+    allEmployees.forEach(emp => {
+      if (emp.email && emailsToFind.includes(emp.email)) {
+        userIdsToReview.add(emp.id);
+      }
+    });
 
     // 2. Find all team members under each Team Leader
     teamLeaders.forEach(leader => {
@@ -67,7 +70,10 @@ export default async function TeamReviewPage() {
     });
     
     // Filter out the reviewer themselves
-    userIdsToReview.delete(reviewer.id);
+    const reviewerAsEmployee = allEmployees.find(e => e.email === reviewer.email);
+    if(reviewerAsEmployee) {
+      userIdsToReview.delete(reviewerAsEmployee.id);
+    }
     
     // Get the final list of employees to be reviewed
     teamMembers = allEmployees.filter(emp => userIdsToReview.has(emp.id));
@@ -78,7 +84,7 @@ export default async function TeamReviewPage() {
     const teamMemberIds = new Set<string>();
 
     teamLeaders.forEach(leader => {
-      const leaderAsEmployee = allEmployees.find(e => e.id === leader.id);
+      const leaderAsEmployee = allEmployees.find(e => e.email === leader.email);
       if (leaderAsEmployee) { teamMemberIds.add(leaderAsEmployee.id); }
       
       const scope = leader.reviewScope;
@@ -106,7 +112,7 @@ export default async function TeamReviewPage() {
     const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
     
     teamMembers = allEmployees.filter(emp => {
-      if (emp.id === reviewer.id || emp.employeeStatus !== 'active') return false;
+      if (emp.email === reviewer.email || emp.employeeStatus !== 'active') return false;
       if (scope.employees?.includes(emp.id)) return true;
 
       const inProject = projectNames.length > 0 && emp.siteLocation && projectNames.includes(emp.siteLocation);
