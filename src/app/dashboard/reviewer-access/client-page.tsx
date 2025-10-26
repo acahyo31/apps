@@ -70,6 +70,7 @@ export default function ReviewerAccessClientPage({
   const currentUser = useUser();
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
+  const [openEmployeePopover, setOpenEmployeePopover] = useState(false);
 
   // Form state
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
@@ -214,7 +215,7 @@ export default function ReviewerAccessClientPage({
                         {allPositions.filter(p => !selectedPositions.includes(p.name)).map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <Button type="button" size="sm" onClick={() => { addToList(selectedPositions, setSelectedPositions, positionToAdd); setPositionToAdd(''); }} disabled={!positionToAdd}><PlusCircle className="mr-2 h-4 w-4"/>Tambah</Button>
+                     <Button type="button" size="sm" onClick={() => { addToList(selectedPositions, setSelectedPositions, positionToAdd); setPositionToAdd(''); }} disabled={!positionToAdd}><PlusCircle className="mr-2 h-4 w-4"/>Tambah</Button>
                   </div>
                   <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
                      {selectedPositions.map(name => (
@@ -232,13 +233,42 @@ export default function ReviewerAccessClientPage({
                 <div className="space-y-2">
                   <Label>Berdasarkan Karyawan Individual (Pengecualian/Tambahan)</Label>
                   <div className="flex items-center gap-2">
-                    <Select value={employeeToAdd} onValueChange={setEmployeeToAdd}>
-                      <SelectTrigger><SelectValue placeholder="Pilih karyawan..." /></SelectTrigger>
-                      <SelectContent>
-                        {allEmployees.filter(e => !selectedIndividualEmployees.includes(e.id)).map(emp => <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                     <Button type="button" size="sm" onClick={() => { addToList(selectedIndividualEmployees, setSelectedIndividualEmployees, employeeToAdd); setEmployeeToAdd(''); }} disabled={!employeeToAdd}><PlusCircle className="mr-2 h-4 w-4"/>Tambah</Button>
+                    <Popover open={openEmployeePopover} onOpenChange={setOpenEmployeePopover}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" role="combobox" className="w-[300px] justify-between">
+                                {employeeToAdd
+                                    ? allEmployees.find((e) => e.id === employeeToAdd)?.name
+                                    : "Cari & pilih karyawan..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Cari nama karyawan..." />
+                                <CommandList>
+                                    <CommandEmpty>Karyawan tidak ditemukan.</CommandEmpty>
+                                    <CommandGroup>
+                                        {allEmployees
+                                            .filter(e => !selectedIndividualEmployees.includes(e.id))
+                                            .map((emp) => (
+                                                <CommandItem
+                                                    key={emp.id}
+                                                    value={emp.name}
+                                                    onSelect={() => {
+                                                        setEmployeeToAdd(emp.id);
+                                                        setOpenEmployeePopover(false);
+                                                    }}
+                                                >
+                                                    <Check className={cn("mr-2 h-4 w-4", employeeToAdd === emp.id ? "opacity-100" : "opacity-0")} />
+                                                    {emp.name}
+                                                </CommandItem>
+                                            ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                    <Button type="button" size="sm" onClick={() => { addToList(selectedIndividualEmployees, setSelectedIndividualEmployees, employeeToAdd); setEmployeeToAdd(''); }} disabled={!employeeToAdd}><PlusCircle className="mr-2 h-4 w-4"/>Tambah</Button>
                   </div>
                   <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px]">
                      {selectedIndividualEmployees.map(id => (
