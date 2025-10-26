@@ -3,8 +3,6 @@ import { getPositions } from '@/actions/positions';
 import PositionClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
-import { UserProvider } from '@/contexts/user-context';
-
 
 export default async function PositionPage() {
   const user = await getAdminSession();
@@ -15,8 +13,6 @@ export default async function PositionPage() {
   const initialPositions = await getPositions();
   
   return (
-    <UserProvider user={user}>
       <PositionClientPage initialPositions={initialPositions} />
-    </UserProvider>
   );
 }
