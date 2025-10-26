@@ -81,7 +81,6 @@ export default function RegisterEmployeeClientPage({
     const dataToLoad = employeeToEdit || candidate;
     if (dataToLoad) {
       setEmployeeName(dataToLoad.name);
-      // Set siteLocation based on candidate or admin's single assigned site
       setSiteLocation(dataToLoad.siteLocation || (isProjectAdminWithOneSite ? initialSites[0].name : ''));
       if (dataToLoad.dateOfBirth) {
         setDateOfBirth(new Date(dataToLoad.dateOfBirth));
@@ -101,9 +100,7 @@ export default function RegisterEmployeeClientPage({
       if ('avatar' in dataToLoad) {
         setPhotoPreview(dataToLoad.avatar || null);
       }
-
     } else if (isProjectAdminWithOneSite) {
-        // Auto-select project for Admin Proyek with one site
         setSiteLocation(initialSites[0].name);
     }
   }, [candidate, employeeToEdit, isProjectAdminWithOneSite, initialSites, initialPositions]);
