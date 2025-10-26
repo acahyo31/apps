@@ -1,8 +1,10 @@
+
 import { getPositions } from '@/actions/positions';
 import PositionClientPage from './client-page';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getSitesByIds } from '@/actions/sites';
+import { useUser } from '@/contexts/user-context';
 
 export default async function PositionPage() {
   const user = await getAdminSession();
@@ -10,9 +12,7 @@ export default async function PositionPage() {
     redirect('/dashboard');
   }
 
-  const [initialPositions] = await Promise.all([
-    getPositions(),
-  ]);
+  const initialPositions = await getPositions();
 
   let filteredPositions = initialPositions;
 
@@ -20,10 +20,15 @@ export default async function PositionPage() {
       const userSites = await getSitesByIds(user.siteIds);
       const userSiteNames = userSites.map(s => s.name);
       
+      // Admin Proyek can see general positions and positions specific to their projects
       filteredPositions = initialPositions.filter(pos => 
         !pos.projectName || userSiteNames.includes(pos.projectName)
       );
   }
   
-  return <PositionClientPage initialPositions={filteredPositions} />;
+  return (
+    <UserProvider user={user}>
+      <PositionClientPage initialPositions={filteredPositions} />
+    </UserProvider>
+  );
 }

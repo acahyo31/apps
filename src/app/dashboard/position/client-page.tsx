@@ -40,8 +40,9 @@ import {
 import { MoreHorizontal, PlusCircle, Trash2, Pencil, Briefcase } from 'lucide-react';
 import { getPositions, deletePosition } from '@/actions/positions';
 import { useToast } from '@/hooks/use-toast';
-import type { Position } from '@/lib/types';
+import type { Position, User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { useUser } from '@/contexts/user-context';
 
 const formatCurrency = (amount: number | undefined | null) => {
   if (amount === undefined || amount === null) return 'N/A';
@@ -56,6 +57,7 @@ const formatCurrency = (amount: number | undefined | null) => {
 export default function PositionClientPage({ initialPositions }: { initialPositions: Position[]}) {
   const [positions, setPositions] = useState<Position[]>(initialPositions);
   const { toast } = useToast();
+  const user = useUser();
 
   useEffect(() => {
     setPositions(initialPositions);
@@ -82,8 +84,9 @@ export default function PositionClientPage({ initialPositions }: { initialPositi
 
 
   const handleDelete = async (id: string) => {
+    if (!user) return;
     try {
-      await deletePosition(id);
+      await deletePosition(id, user);
       toast({
         title: 'Success!',
         description: 'Position has been deleted.',

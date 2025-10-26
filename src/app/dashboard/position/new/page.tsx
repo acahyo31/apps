@@ -50,7 +50,7 @@ export default function NewPositionPage() {
         fetchSites();
     }, []);
 
-    const availableSites = user?.role === 'Admin Proyek' && user.siteIds
+    const availableSites = (user?.role === 'Admin Proyek' && user.siteIds)
         ? allSites.filter(site => user.siteIds?.includes(site.id))
         : allSites;
 
@@ -65,6 +65,11 @@ export default function NewPositionPage() {
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (!user) {
+            toast({ variant: 'destructive', title: "Error", description: "User session not found." });
+            return;
+        }
+
         setLoading(true);
 
         const formData = new FormData(event.currentTarget);
@@ -75,7 +80,7 @@ export default function NewPositionPage() {
         }
 
         try {
-            await createPosition(data);
+            await createPosition(data, user);
             toast({
                 title: 'Success!',
                 description: 'Jabatan baru telah ditambahkan.',
@@ -121,8 +126,8 @@ export default function NewPositionPage() {
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="projectName">Nama Proyek</Label>
-                    <Select name="projectName">
-                        <SelectTrigger id="projectName">
+                    <Select name="projectName" defaultValue={availableSites.length === 1 ? availableSites[0].name : '_none_'}>
+                        <SelectTrigger id="projectName" disabled={availableSites.length === 1}>
                             <SelectValue placeholder="Pilih Proyek" />
                         </SelectTrigger>
                         <SelectContent>
