@@ -3,11 +3,11 @@
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
-import TeamReviewClientPage from './team-review/client-page';
+import TeamReviewClientPage from './client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
 import type { User, Employee, PerformanceReview, Site } from '@/lib/types';
-import { getUser } from '@/actions/users';
-import { getSites, getSitesByIds } from '@/actions/sites';
+import { getUser, getUsers } from '@/actions/users';
+import { getSites } from '@/actions/sites';
 
 
 export default async function TeamReviewPage() {
@@ -17,24 +17,54 @@ export default async function TeamReviewPage() {
     redirect('/dashboard');
   }
   
-  // Fetch the full user object to ensure all properties are up-to-date
   const reviewer = await getUser(sessionUser.id);
   if (!reviewer || !reviewer.reviewerRole) {
     redirect('/dashboard');
   }
 
 
-  const [allEmployees, kpis, allSites] = await Promise.all([
+  const [allEmployees, kpis, allSites, allUsers] = await Promise.all([
     getEmployees({}),
     getKpiDefinitions(),
     getSites(),
+    getUsers(),
   ]);
 
   let teamMembers: Employee[] = [];
 
   // HR and Direksi can review all employees
   if (reviewer.reviewerRole === 'Direksi' || reviewer.reviewerRole === 'HR') {
-    teamMembers = allEmployees.filter(emp => emp.id !== reviewer.id && emp.employeeStatus === 'active');
+    const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader' && u.reviewScope);
+    const teamMemberIds = new Set<string>();
+
+    teamLeaders.forEach(leader => {
+      // Add the leader themselves to be reviewed
+      const leaderAsEmployee = allEmployees.find(e => e.id === leader.id);
+      if (leaderAsEmployee) {
+        teamMemberIds.add(leaderAsEmployee.id);
+      }
+      
+      // Add their team members
+      const scope = leader.reviewScope;
+      if (scope) {
+        if(scope.employees) scope.employees.forEach(id => teamMemberIds.add(id));
+        
+        const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
+        allEmployees.forEach(emp => {
+            if (emp.employeeStatus !== 'active') return;
+
+            const inProject = projectNames.length > 0 && emp.siteLocation && projectNames.includes(emp.siteLocation);
+            const inPosition = scope.positions && scope.positions.length > 0 && emp.positions?.some(p => scope.positions!.includes(p));
+
+            if(inProject && inPosition) teamMemberIds.add(emp.id);
+            else if(inProject && !scope.positions) teamMemberIds.add(emp.id); // all positions in project
+            else if(inPosition && !scope.projects) teamMemberIds.add(emp.id); // specific positions across all projects
+        });
+      }
+    });
+
+    teamMembers = allEmployees.filter(emp => teamMemberIds.has(emp.id));
+    
   } else if (reviewer.reviewScope) {
     const scope = reviewer.reviewScope;
     const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
