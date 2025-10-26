@@ -8,24 +8,26 @@ import { positions as staticPositions } from '@/lib/data';
 import { createActivityLog } from './logs';
 
 // Helper to convert form data to a structured Position object
-const processFormData = (data: any) => {
+const processFormData = (data: { [key: string]: any }): Partial<Position> => {
     const positionData: Partial<Position> = {
         name: data.name,
         salaryType: data.salaryType,
-        projectName: data.projectName,
+        projectName: data.projectName === '_none_' ? '' : data.projectName,
     };
 
     if (!positionData.name || !positionData.salaryType) {
         throw new Error('Nama Jabatan dan Tipe Gaji wajib diisi.');
     }
+    
+    const salaryType = positionData.salaryType;
 
-    if (data.salaryType === 'harian') {
+    if (salaryType === 'harian') {
         positionData.dailyWage = Number(data.dailyWage) || 0;
         positionData.overtimeRate = Number(data.overtimeRate) || 0;
-    } else if (data.salaryType === 'jam') {
+    } else if (salaryType === 'jam') {
         positionData.hourlyRate = Number(data.hourlyRate) || 0;
         positionData.overtimeRate = Number(data.overtimeRate) || 0;
-    } else if (data.salaryType === 'bulanan' || data.salaryType === 'direksi') {
+    } else if (salaryType === 'bulanan' || salaryType === 'direksi') {
         positionData.monthlySalary = Number(data.monthlySalary) || 0;
     }
     
@@ -86,7 +88,7 @@ export async function getPosition(id: string): Promise<Position | null> {
 
 // Create a new position
 export async function createPosition(data: { [k: string]: FormDataEntryValue }, actor: User): Promise<string> {
-  const position = processFormData(data);
+  const position = processFormData(data as { [key: string]: any });
   const docRef = await addDoc(collection(db, 'positions'), position);
   
   await createActivityLog({
@@ -102,7 +104,7 @@ export async function createPosition(data: { [k: string]: FormDataEntryValue }, 
 
 // Update an existing position
 export async function updatePosition(id: string, data: { [k: string]: FormDataEntryValue }, actor: User): Promise<void> {
-  const position = processFormData(data);
+  const position = processFormData(data as { [key: string]: any });
   const docRef = doc(db, 'positions', id);
   await updateDoc(docRef, position);
   
@@ -118,7 +120,9 @@ export async function updatePosition(id: string, data: { [k: string]: FormDataEn
 // Delete a position
 export async function deletePosition(id: string, actor: User): Promise<void> {
   const docRef = doc(db, 'positions', id);
-  const position = (await getDoc(docRef)).data();
+  const positionDoc = await getDoc(docRef);
+  const positionName = positionDoc.exists() ? positionDoc.data().name : `ID: ${id}`;
+  
   await deleteDoc(docRef);
   
   await createActivityLog({
@@ -126,6 +130,6 @@ export async function deletePosition(id: string, actor: User): Promise<void> {
     userName: actor.name,
     userRole: actor.role,
     action: 'DELETE_POSITION',
-    description: `Deleted position: ${position?.name || 'N/A'} (ID: ${id}).`,
+    description: `Deleted position: ${positionName}.`,
   });
 }

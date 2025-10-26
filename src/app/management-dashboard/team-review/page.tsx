@@ -1,9 +1,9 @@
 
+
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
 import { getEmployees } from '@/actions/employees';
 import TeamReviewClientPage from './review-client-page';
-import PerformanceReportClientPage from '@/app/dashboard/reports/client-page';
 import { getKpiDefinitions, getReviewsForEmployee } from '@/actions/performance';
 import type { User, Employee, PerformanceReview, Site } from '@/lib/types';
 import { getUser, getUsers } from '@/actions/users';
@@ -143,15 +143,6 @@ export default async function TeamReviewPage() {
           teamMembers={teamMembers}
           kpiDefinitions={kpis}
           existingReviews={allReviews}
-      />
-
-      <Separator className="my-8" />
-      
-      <PerformanceReportClientPage
-        employees={teamMembers} // Report on the same team members
-        sites={allSites}
-        allReviews={allReviews}
-        kpiDefinitions={kpis}
       />
     </div>
   );
