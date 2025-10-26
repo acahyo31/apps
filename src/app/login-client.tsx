@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogIn, AlertCircle, User, Building } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,30 +18,15 @@ import { authenticateUser } from '@/actions/auth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { AppSettings } from '@/lib/types';
 import Link from 'next/link';
+import { useLocation } from '@/contexts/location-context';
 
 
 export default function EmployeeLoginPageClient({ settings }: { settings: AppSettings }) {
     const router = useRouter();
-    const [error, setError] = useState<string | null>(null);
+    const [loginError, setLoginError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
-    const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
+    const { location } = useLocation();
 
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    setLocation({
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                    });
-                },
-                (err) => {
-                    console.warn(`WARN: ${err.message}`);
-                }
-            );
-        }
-    }, []);
-    
     const lang = settings.language || 'id';
 
     const T = useMemo(() => ({
@@ -64,7 +49,7 @@ export default function EmployeeLoginPageClient({ settings }: { settings: AppSet
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setLoading(true);
-        setError(null);
+        setLoginError(null);
 
         const formData = new FormData(event.currentTarget);
         const email = formData.get('email') as string;
@@ -75,7 +60,7 @@ export default function EmployeeLoginPageClient({ settings }: { settings: AppSet
         if (result.success) {
             router.push('/portal');
         } else {
-            setError(T.authError(result.message || T.defaultError));
+            setLoginError(T.authError(result.message || T.defaultError));
         }
         setLoading(false);
     };
@@ -101,11 +86,11 @@ export default function EmployeeLoginPageClient({ settings }: { settings: AppSet
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {error && (
+             {loginError && (
                 <Alert variant="destructive" className="mb-4">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
-                        {error}
+                        {loginError}
                     </AlertDescription>
                 </Alert>
             )}

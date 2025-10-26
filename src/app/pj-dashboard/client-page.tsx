@@ -33,6 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { logout } from '@/actions/auth';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useLocation } from '@/contexts/location-context';
 
 type ActiveTab = 'Absen' | 'Riwayat';
 
@@ -40,11 +41,11 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const { location } = useLocation();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('Absen');
   const [attendanceType, setAttendanceType] = useState<'Masuk' | 'Pulang' | 'Izin' | 'Sakit'>('Masuk');
   const [keterangan, setKeterangan] = useState('');
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationError, setLocationError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -58,84 +59,33 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
 
   useEffect(() => {
     setIsClient(true);
-    let isMounted = true;
+  }, []);
 
-    const requestCameraAndLocation = async () => {
-      // Camera
-      if (needsPhoto) {
-        try {
-          if (!navigator.mediaDevices) {
-            if (isMounted) setPermissionError('Perangkat media tidak didukung browser ini.');
-            if (isMounted) setHasCameraPermission(false);
-            return;
-          }
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+  useEffect(() => {
+    let isMounted = true;
+    if (needsPhoto) {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
           if (videoRef.current && isMounted) {
             videoRef.current.srcObject = stream;
           }
-          if (isMounted) {
-            setHasCameraPermission(true);
-            setPermissionError(null);
-          }
-        } catch (error) {
-          console.error('Error accessing camera:', error);
+          if (isMounted) setHasCameraPermission(true);
+        })
+        .catch(err => {
           if (isMounted) {
             setHasCameraPermission(false);
             setPermissionError('Akses Kamera dibutuhkan. Mohon aktifkan di pengaturan browser Anda.');
           }
-        }
-      } else {
-         if (isMounted) {
-          setHasCameraPermission(true); // Permission is not needed, so we can consider it "granted" for logic
-          setPermissionError(null);
-        }
-        if (videoRef.current && videoRef.current.srcObject) {
-          const stream = videoRef.current.srcObject as MediaStream;
-          stream.getTracks().forEach(track => track.stop());
-        }
-      }
-      // Location
-      try {
-        if (!navigator.geolocation) {
-          if (isMounted) setLocationError('Geolocation tidak didukung browser ini.');
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            if (isMounted) {
-              const locationAge = Date.now() - position.timestamp;
-              if (locationAge > 15000) { // 15 seconds
-                  setLocationError('Data lokasi tidak akurat. Mohon aktifkan GPS dan coba lagi.');
-                  return;
-              }
-              setLocation({
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-              });
-              setLocationError('');
-            }
-          },
-          (error) => {
-            console.error('Error getting location:', error);
-            if (isMounted) setLocationError('Izin lokasi ditolak. Mohon aktifkan izin lokasi di browser Anda untuk melanjutkan.');
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      } catch (error) {
-        console.error('Error getting location:', error);
-        if (isMounted) setLocationError('Terjadi kesalahan saat mengakses lokasi.');
+        });
+    }
+
+    return () => {
+      isMounted = false;
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
       }
     };
-    
-    requestCameraAndLocation();
-    
-    return () => { 
-        isMounted = false;
-        if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
-     }
   }, [needsPhoto, activeTab]);
 
   const takePicture = () => {
@@ -243,10 +193,10 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
        </header>
 
       <main className="flex-1 p-4 pb-24 space-y-6">
-        {(permissionError || locationError) && (
+        {permissionError && (
             <Alert variant="destructive">
                 <AlertTitle>Akses Dibutuhkan</AlertTitle>
-                <AlertDescription>{permissionError || locationError}</AlertDescription>
+                <AlertDescription>{permissionError}</AlertDescription>
             </Alert>
         )}
         
@@ -298,7 +248,7 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
                         <MapPin className="h-4 w-4" />
                         {location ? `Lokasi: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}` : 'Mencari lokasi...'}
                     </div>
-                    <Button className="w-full" onClick={handleSubmit} disabled={isPending || !!locationError || (needsPhoto && !hasCameraPermission) }>
+                    <Button className="w-full" onClick={handleSubmit} disabled={isPending || (needsPhoto && !hasCameraPermission) }>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                         Kirim Absensi
                     </Button>

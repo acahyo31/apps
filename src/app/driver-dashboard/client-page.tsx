@@ -32,6 +32,7 @@ import Image from 'next/image';
 import { logout } from '@/actions/auth';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useLocation } from '@/contexts/location-context';
 
 type ActiveTab = 'Status' | 'Absen' | 'P2H' | 'BBM';
 
@@ -39,13 +40,13 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const { location } = useLocation();
 
   // Navigation state
   const [activeTab, setActiveTab] = useState<ActiveTab>('Status');
 
   // Attendance state
   const [attendanceType, setAttendanceType] = useState<'Masuk' | 'Pulang' | 'Izin' | 'Sakit'>('Masuk');
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -122,42 +123,6 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
         }
     }
   }, [activeTab, needsPhoto]);
-  
-  useEffect(() => {
-      let isMounted = true;
-      try {
-            if (!navigator.geolocation) {
-              if(isMounted) setLocationError('Geolocation tidak didukung browser ini.');
-              return;
-          }
-          navigator.geolocation.getCurrentPosition(
-              (position) => {
-                  if (isMounted) {
-                      const locationAge = Date.now() - position.timestamp;
-                      if (locationAge > 15000) { // 15 seconds
-                          setLocationError('Data lokasi tidak akurat. Mohon aktifkan GPS dan coba lagi.');
-                          return;
-                      }
-                      setLocation({
-                          latitude: position.coords.latitude,
-                          longitude: position.coords.longitude,
-                      });
-                      setLocationError(null);
-                  }
-              },
-              (error) => {
-                  console.error('Error getting location:', error);
-                  if (isMounted) setLocationError('Izin lokasi ditolak. Mohon aktifkan izin lokasi di browser Anda untuk melanjutkan.');
-              },
-              { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-          );
-      } catch(error) {
-          console.error('Error getting location:', error);
-          if(isMounted) setLocationError('Terjadi kesalahan saat mengakses lokasi.');
-      }
-
-      return () => { isMounted = false; }
-  }, []);
 
   const takePicture = () => {
     if (!videoRef.current) return;
@@ -399,11 +364,11 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
        </header>
 
       <main className="flex-1 p-4 pb-24 space-y-6">
-          {(permissionError || locationError) && (
+          {permissionError && (
             <Alert variant="destructive">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Akses Dibutuhkan</AlertTitle>
-                <AlertDescription>{permissionError || locationError}</AlertDescription>
+                <AlertDescription>{permissionError}</AlertDescription>
             </Alert>
           )}
 
@@ -431,7 +396,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                             <Input placeholder="e.g., Menuju lokasi A" value={routeNotes} onChange={e => setRouteNotes(e.target.value)} />
                         </div>
                     </div>
-                     <Button className="w-full sm:w-auto" onClick={handleRouteStatusSubmit} disabled={isPending || !!locationError}>
+                     <Button className="w-full sm:w-auto" onClick={handleRouteStatusSubmit} disabled={isPending}>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                         Kirim Status Rute
                     </Button>
@@ -488,7 +453,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                         <MapPin className="h-4 w-4" />
                         {location ? `Lokasi: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}` : 'Mencari lokasi...'}
                     </div>
-                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || !!locationError || (needsPhoto && !hasCameraPermission) }>
+                    <Button className="w-full" onClick={handleAttendanceSubmit} disabled={isPending || (needsPhoto && !hasCameraPermission) }>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                         Kirim Absensi
                     </Button>
@@ -656,7 +621,7 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
                               )}
                           </div>
                       </div>
-                       <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending || !!locationError}>
+                       <Button className="w-full sm:w-auto" onClick={handleFuelRequestSubmit} disabled={isPending}>
                           {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                           Kirim Pengajuan BBM
                       </Button>
@@ -718,5 +683,3 @@ export default function DriverDashboardClient({ employee, initialHistory, vehicl
     </div>
   );
 }
-
-    

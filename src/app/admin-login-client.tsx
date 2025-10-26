@@ -1,8 +1,7 @@
 
-
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogIn, AlertCircle, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,29 +19,14 @@ import { authenticateUser } from '@/actions/auth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { AppSettings } from '@/lib/types';
 import Link from 'next/link';
+import { useLocation } from '@/contexts/location-context';
 
 
 export default function AdminLoginPageClient({ settings }: { settings: AppSettings }) {
     const router = useRouter();
-    const [error, setError] = useState<string | null>(null);
+    const [loginError, setLoginError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
-    const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
-
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    setLocation({
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                    });
-                },
-                (err) => {
-                    console.warn(`WARN: ${err.message}`);
-                }
-            );
-        }
-    }, []);
+    const { location } = useLocation();
     
     const lang = settings.language || 'id';
 
@@ -66,7 +50,7 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setLoading(true);
-        setError(null);
+        setLoginError(null);
 
         const formData = new FormData(event.currentTarget);
         const email = formData.get('email') as string;
@@ -82,7 +66,7 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
             }
             router.refresh();
         } else {
-            setError(T.authError(result.message || T.defaultError));
+            setLoginError(T.authError(result.message || T.defaultError));
         }
         setLoading(false);
     };
@@ -108,11 +92,11 @@ export default function AdminLoginPageClient({ settings }: { settings: AppSettin
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {error && (
+             {loginError && (
                 <Alert variant="destructive" className="mb-4">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
-                        {error}
+                        {loginError}
                     </AlertDescription>
                 </Alert>
             )}
