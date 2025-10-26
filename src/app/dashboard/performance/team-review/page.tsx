@@ -31,20 +31,26 @@ export default async function TeamReviewPage() {
   ]);
 
   let teamMembers: Employee[] = [];
+  
+  if (reviewer.reviewerRole === 'Direksi') {
+    // Direksi can review all Team Leaders and HR staff
+    const userIdsToReview = new Set<string>();
+    allUsers.forEach(u => {
+      if (u.reviewerRole === 'Team Leader' || u.role === 'HR') {
+        userIdsToReview.add(u.id);
+      }
+    });
+    teamMembers = allEmployees.filter(emp => userIdsToReview.has(emp.id));
 
-  // HR and Direksi can review all employees
-  if (reviewer.reviewerRole === 'Direksi' || reviewer.reviewerRole === 'HR') {
+  } else if (reviewer.reviewerRole === 'HR') {
+    // HR can review all employees structured in teams
     const teamLeaders = allUsers.filter(u => u.reviewerRole === 'Team Leader' && u.reviewScope);
     const teamMemberIds = new Set<string>();
 
     teamLeaders.forEach(leader => {
-      // Add the leader themselves to be reviewed
       const leaderAsEmployee = allEmployees.find(e => e.id === leader.id);
-      if (leaderAsEmployee) {
-        teamMemberIds.add(leaderAsEmployee.id);
-      }
+      if (leaderAsEmployee) { teamMemberIds.add(leaderAsEmployee.id); }
       
-      // Add their team members
       const scope = leader.reviewScope;
       if (scope) {
         if(scope.employees) scope.employees.forEach(id => teamMemberIds.add(id));
@@ -57,29 +63,28 @@ export default async function TeamReviewPage() {
             const inPosition = scope.positions && scope.positions.length > 0 && emp.positions?.some(p => scope.positions!.includes(p));
 
             if(inProject && inPosition) teamMemberIds.add(emp.id);
-            else if(inProject && !scope.positions) teamMemberIds.add(emp.id); // all positions in project
-            else if(inPosition && !scope.projects) teamMemberIds.add(emp.id); // specific positions across all projects
+            else if(inProject && !scope.positions) teamMemberIds.add(emp.id);
+            else if(inPosition && !scope.projects) teamMemberIds.add(emp.id);
         });
       }
     });
-
     teamMembers = allEmployees.filter(emp => teamMemberIds.has(emp.id));
-    
-  } else if (reviewer.reviewScope) {
+
+  } else if (reviewer.reviewerRole === 'Team Leader' && reviewer.reviewScope) {
+    // Team Leaders review based on their scope
     const scope = reviewer.reviewScope;
     const projectNames = scope.projects ? allSites.filter(s => scope.projects?.includes(s.id)).map(s => s.name) : [];
     
     teamMembers = allEmployees.filter(emp => {
       if (emp.id === reviewer.id || emp.employeeStatus !== 'active') return false;
-      // Direct employee assignment
       if (scope.employees?.includes(emp.id)) return true;
-      // Project and Position based assignment
+
       const inProject = projectNames.length > 0 && emp.siteLocation && projectNames.includes(emp.siteLocation);
       const inPosition = scope.positions && scope.positions.length > 0 && emp.positions?.some(p => scope.positions!.includes(p));
-
+      
       if(inProject && inPosition) return true;
-      if(inProject && !scope.positions) return true; // all positions in project
-      if(inPosition && !scope.projects) return true; // specific positions across all projects
+      if(inProject && !scope.positions) return true; 
+      if(inPosition && !scope.projects) return true; 
       
       return false;
     });
