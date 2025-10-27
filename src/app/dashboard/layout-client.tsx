@@ -200,12 +200,17 @@ export default function DashboardClientLayout({
   const lang = settings.language || 'id';
   
   useEffect(() => {
+    // Disable auto-refresh on the attendance page to prevent data loss
+    if (pathname === '/dashboard/attendance') {
+      return;
+    }
+
     const interval = setInterval(() => {
       router.refresh();
     }, 30000); // Refresh every 30 seconds
 
     return () => clearInterval(interval);
-  }, [router]);
+  }, [router, pathname]);
   
   const allNavItemsMap = useMemo(() => {
     const map = new Map();
