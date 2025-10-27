@@ -67,6 +67,9 @@ export default function AttendanceClientPage({
   const user = useUser();
   const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
   const [projectFilter, setProjectFilter] = useState(initialProjectId || 'all');
+  const [nameFilter, setNameFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('all');
+
   const [attendanceData, setAttendanceData] = useState<AttendanceData>({});
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -79,8 +82,11 @@ export default function AttendanceClientPage({
   const T = useMemo(() => ({
       title: lang === 'id' ? 'Input Absensi Karyawan' : 'Employee Attendance Input',
       description: lang === 'id' ? 'Masukkan jumlah kehadiran, lembur, dan potongan untuk setiap karyawan.' : 'Enter attendance, overtime, and deductions for each employee.',
-      filterByProject: lang === 'id' ? 'Filter berdasarkan proyek' : 'Filter by project',
+      filterByProject: lang === 'id' ? 'Filter Proyek' : 'Filter by project',
+      filterByPosition: lang === 'id' ? 'Filter Jabatan' : 'Filter by position',
       allProjects: lang === 'id' ? 'Semua Proyek' : 'All Projects',
+      allPositions: lang === 'id' ? 'Semua Jabatan' : 'All Positions',
+      searchName: lang === 'id' ? 'Cari nama...' : 'Search name...',
       import: lang === 'id' ? 'Impor' : 'Import',
       export: lang === 'id' ? 'Ekspor' : 'Export',
       saveAll: lang === 'id' ? 'Simpan Semua Perubahan' : 'Save All Changes',
@@ -113,20 +119,35 @@ export default function AttendanceClientPage({
   
   const handleProjectFilterChange = (projectId: string) => {
     setProjectFilter(projectId);
+    setPositionFilter('all'); // Reset position filter when project changes
     const params = new URLSearchParams(window.location.search);
     params.set('projectId', projectId);
     router.push(`/dashboard/attendance?${params.toString()}`);
   };
 
-  const filteredEmployees = useMemo(() => {
-    if (!assignedSites) return employees;
-    
-    if (projectFilter === 'all') {
-      return employees;
-    }
-    const selectedSite = assignedSites.find(site => site.id === projectFilter);
-    return employees.filter(emp => emp.siteLocation === selectedSite?.name);
+  const positionsForFilter = useMemo(() => {
+    const employeesInProject = employees.filter(emp => {
+      if (!assignedSites || projectFilter === 'all') return true;
+      const selectedSite = assignedSites.find(site => site.id === projectFilter);
+      return emp.siteLocation === selectedSite?.name;
+    });
+
+    const positionSet = new Set<string>();
+    employeesInProject.forEach(emp => {
+      emp.positions?.forEach(pos => positionSet.add(pos));
+    });
+    return Array.from(positionSet).sort();
   }, [employees, projectFilter, assignedSites]);
+
+  const filteredEmployees = useMemo(() => {
+    return employees.filter(emp => {
+        const selectedSite = assignedSites?.find(site => site.id === projectFilter);
+        const matchesProject = !assignedSites || projectFilter === 'all' || emp.siteLocation === selectedSite?.name;
+        const matchesName = nameFilter === '' || emp.name.toLowerCase().includes(nameFilter.toLowerCase());
+        const matchesPosition = positionFilter === 'all' || emp.positions?.includes(positionFilter);
+        return matchesProject && matchesName && matchesPosition;
+    });
+  }, [employees, projectFilter, assignedSites, nameFilter, positionFilter]);
 
   useEffect(() => {
     // Populate initial state from fetched records
@@ -318,56 +339,86 @@ export default function AttendanceClientPage({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div>
             <CardTitle>{T.title}</CardTitle>
             <CardDescription>
               {T.description}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {assignedSites && assignedSites.length > 0 && (
-                 <Select value={projectFilter} onValueChange={handleProjectFilterChange}>
-                    <SelectTrigger className="w-full md:w-[180px]">
-                        <SelectValue placeholder={T.filterByProject} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{T.allProjects}</SelectItem>
-                        {assignedSites.map((site) => (
-                            <SelectItem key={site.id} value={site.id}>
-                                {site.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            )}
-            <Input
-              id="period"
-              type="month"
-              value={period}
-              onChange={(e) => handlePeriodChange(e.target.value)}
-              className="w-full md:w-auto"
-            />
-             <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-                accept=".xlsx, .xls"
-                disabled={true}
-              />
-            <Button variant="outline" onClick={handleImportClick} disabled={true}>
-              {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {T.import}
-            </Button>
-            <Button variant="outline" onClick={handleExport} disabled={true}>
-              <Download className="mr-2 h-4 w-4" />
-              {T.export}
-            </Button>
-            <Button onClick={handleSaveAll} disabled={isSaving}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {T.saveAll}
-            </Button>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+              {assignedSites && assignedSites.length > 0 && (
+                   <div className="flex-grow">
+                      <Label className="text-xs">{T.filterByProject}</Label>
+                      <Select value={projectFilter} onValueChange={handleProjectFilterChange}>
+                          <SelectTrigger className="w-full md:w-[180px]">
+                              <SelectValue placeholder={T.filterByProject} />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="all">{T.allProjects}</SelectItem>
+                              {assignedSites.map((site) => (
+                                  <SelectItem key={site.id} value={site.id}>
+                                      {site.name}
+                                  </SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                   </div>
+              )}
+               <div className="flex-grow">
+                 <Label className="text-xs">{T.filterByPosition}</Label>
+                  <Select value={positionFilter} onValueChange={setPositionFilter}>
+                      <SelectTrigger className="w-full md:w-[180px]">
+                          <SelectValue placeholder={T.filterByPosition} />
+                      </SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="all">{T.allPositions}</SelectItem>
+                          {positionsForFilter.map((pos) => (
+                              <SelectItem key={pos} value={pos}>{pos}</SelectItem>
+                          ))}
+                      </SelectContent>
+                  </Select>
+              </div>
+              <div className="flex-grow">
+                <Label className="text-xs">Periode</Label>
+                <Input
+                  id="period"
+                  type="month"
+                  value={period}
+                  onChange={(e) => handlePeriodChange(e.target.value)}
+                  className="w-full md:w-auto"
+                />
+              </div>
+            </div>
+             <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  placeholder={T.searchName}
+                  value={nameFilter}
+                  onChange={(e) => setNameFilter(e.target.value)}
+                  className="w-full md:w-[200px]"
+                />
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept=".xlsx, .xls"
+                    disabled={true}
+                  />
+                <Button variant="outline" onClick={handleImportClick} disabled={true}>
+                  {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                  {T.import}
+                </Button>
+                <Button variant="outline" onClick={handleExport} disabled={true}>
+                  <Download className="mr-2 h-4 w-4" />
+                  {T.export}
+                </Button>
+                <Button onClick={handleSaveAll} disabled={isSaving}>
+                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                  {T.saveAll}
+                </Button>
+            </div>
           </div>
         </div>
       </CardHeader>
