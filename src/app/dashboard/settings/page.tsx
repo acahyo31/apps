@@ -109,7 +109,7 @@ const allMenus = [
   { id: 'roles', label: 'Roles & Hak Akses' },
   { id: 'reviewer-access', label: 'Hak Akses Penilai' },
   { id: 'driver-access', label: 'Hak Akses Driver' },
-  { id: 'pj-access', label: "Hak Akses PJ" },
+  { id: 'pj-access', label: "Hak Akses Operasional" },
   { id: 'settings', label: 'Pengaturan' },
   { id: 'activity-log', label: 'Log Aktivitas' },
   { id: 'driver-tracking', label: "Pantau Driver" },

@@ -128,7 +128,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'roles', href: "/dashboard/roles", icon: ShieldCheck, label: "Roles & Hak Akses" },
   { id: 'reviewer-access', href: "/dashboard/reviewer-access", icon: UserCog, label: "Hak Akses Penilai" },
   { id: 'driver-access', href: "/dashboard/driver-access", icon: Car, label: "Hak Akses Driver" },
-  { id: 'pj-access', href: "/dashboard/pj-access", icon: Contact, label: "Hak Akses PJ" },
+  { id: 'pj-access', href: "/dashboard/pj-access", icon: Contact, label: "Hak Akses Operasional" },
   { id: 'settings', href: "/dashboard/settings", icon: Settings, label: lang === 'id' ? "Pengaturan" : "Settings" },
   { id: 'hse', href: "/dashboard/hse", icon: ShieldCheck, label: "Report HSE" },
   { id: 'hse-fines', href: "/dashboard/hse/fines", icon: CircleDollarSign, label: "Pengaturan Denda" },

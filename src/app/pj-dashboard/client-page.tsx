@@ -182,7 +182,7 @@ export default function PjDashboardClient({ employee, initialHistory }: { employ
        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm p-4 border-b">
          <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-lg font-bold text-primary">Portal PJ</h1>
+              <h1 className="text-lg font-bold text-primary">Portal Operasional</h1>
               <p className="text-sm text-muted-foreground">Selamat datang, {employee.name}</p>
             </div>
             <Button variant="outline" size="sm" onClick={handleLogout} disabled={isPending}>

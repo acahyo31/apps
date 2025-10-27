@@ -66,7 +66,7 @@ export default function PjAccessClientPage({ initialEmployees }: { initialEmploy
         await updateEmployee(employeeId, { positions: updatedPositions });
         toast({
           title: 'Sukses!',
-          description: `Hak akses PJ untuk ${employee.name} telah diperbarui.`,
+          description: `Hak akses Operasional untuk ${employee.name} telah diperbarui.`,
         });
       } catch (error) {
         // Revert UI on error
@@ -89,7 +89,7 @@ export default function PjAccessClientPage({ initialEmployees }: { initialEmploy
       <CardHeader>
         <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
             <div>
-                <CardTitle>Hak Akses PJ (Penanggung Jawab)</CardTitle>
+                <CardTitle>Hak Akses Operasional (Penanggung Jawab)</CardTitle>
                 <CardDescription>
                 Atur karyawan mana yang memiliki akses ke dasbor khusus "PJ".
                 </CardDescription>
@@ -108,7 +108,7 @@ export default function PjAccessClientPage({ initialEmployees }: { initialEmploy
             <TableRow>
               <TableHead>Nama Karyawan</TableHead>
               <TableHead>Jabatan</TableHead>
-              <TableHead className="text-right">Akses PJ</TableHead>
+              <TableHead className="text-right">Akses Operasional</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

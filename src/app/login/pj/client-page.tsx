@@ -30,7 +30,7 @@ export default function PjLoginPageClient({ settings }: { settings: AppSettings 
     const lang = settings.language || 'id';
 
     const T = useMemo(() => ({
-        welcome: lang === 'id' ? 'Selamat datang! Silakan masuk ke akun PJ Anda.' : 'Welcome! Please sign in to your PJ account.',
+        welcome: lang === 'id' ? 'Selamat datang! Silakan masuk ke akun Operasional Anda.' : 'Welcome! Please sign in to your Operasional account.',
         emailLabel: lang === 'id' ? 'Email' : 'Email',
         passwordLabel: lang === 'id' ? 'Kata Sandi' : 'Password',
         signInButton: lang === 'id' ? 'Masuk' : 'Sign In',
@@ -79,7 +79,7 @@ export default function PjLoginPageClient({ settings }: { settings: AppSettings 
             </Avatar>
             </div>
             <CardTitle className="text-3xl font-bold tracking-tight">
-              Portal PJ
+              Portal Operasional
             </CardTitle>
             <CardDescription>
               {T.welcome}
