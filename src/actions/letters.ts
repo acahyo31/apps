@@ -12,7 +12,6 @@ import {
   orderBy,
   query,
   runTransaction,
-  increment
 } from 'firebase/firestore';
 import type { IncomingLetter, OutgoingLetter } from '@/lib/types';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
@@ -144,5 +143,3 @@ export async function getOutgoingLetters(): Promise<OutgoingLetter[]> {
     } as OutgoingLetter;
   });
 }
-
-    
