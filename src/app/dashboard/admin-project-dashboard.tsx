@@ -8,7 +8,7 @@ import { getSite, getSitesByIds } from '@/actions/sites';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { User, Employee, PurchaseRequest, Site, LeaveRequest, WarehouseItem, AttendanceRecord, EmployeeWithPosition } from '@/lib/types';
-import { Building, Users, UserPlus, ListChecks, UserRound, Search } from 'lucide-react';
+import { Building, Users, UserPlus, ListChecks, UserRound, Search, Clock } from 'lucide-react';
 import NewPurchaseRequestForm from './new-purchase-request-form';
 import ProjectPurchaseRequests from './project-purchase-requests';
 import Link from 'next/link';
@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import EmployeeProfileClientPage from './employees/[id]/client-page';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
 
 
 export type ProjectDashboardData = {
@@ -31,6 +32,7 @@ export type ProjectDashboardData = {
     employees: Employee[];
     purchaseRequests: PurchaseRequest[];
     employeesByPosition: { name: string, value: number }[];
+    employeesByShift: Record<string, number>;
     leaveRecommendation: (Employee & { daysActive: number })[];
     warehouseItems: WarehouseItem[];
     attendanceRecords: AttendanceRecord[];
@@ -153,6 +155,15 @@ export default function AdminProjectDashboard({
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{data.employees.length}</div>
+                        <Separator className="my-2" />
+                        <div className="text-xs text-muted-foreground space-y-1">
+                            {Object.entries(data.employeesByShift).map(([shift, count]) => (
+                                <div key={shift} className="flex justify-between items-center">
+                                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {shift}</span>
+                                    <span className="font-semibold">{count}</span>
+                                </div>
+                            ))}
+                        </div>
                     </CardContent>
                 </Card>
                  <Card>
@@ -229,7 +240,7 @@ export default function AdminProjectDashboard({
                                             </Avatar>
                                             <div className="ml-4 space-y-1">
                                                 <Link href={`/dashboard/employees/${emp.id}`} className="text-sm font-medium leading-none hover:underline">{emp.name}</Link>
-                                                <p className="text-xs text-muted-foreground">{emp.position}</p>
+                                                <p className="text-xs text-muted-foreground">{emp.positions?.join(', ')}</p>
                                             </div>
                                             <div className="ml-auto font-medium text-xs">{emp.daysActive} hari</div>
                                         </div>

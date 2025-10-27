@@ -40,7 +40,7 @@ import { getAttendanceByPeriod } from '@/actions/attendance';
 
 async function getAdminProjectDashboardData(siteId?: string, shiftName?: string): Promise<ProjectDashboardData> {
     if (!siteId) {
-        return { site: null, employees: [], purchaseRequests: [], employeesByPosition: [], leaveRecommendation: [], warehouseItems: [], attendanceRecords: [] };
+        return { site: null, employees: [], purchaseRequests: [], employeesByPosition: [], leaveRecommendation: [], warehouseItems: [], attendanceRecords: [], employeesByShift: {} };
     }
     
     const currentPeriod = new Date().toISOString().slice(0, 7);
@@ -55,15 +55,23 @@ async function getAdminProjectDashboardData(siteId?: string, shiftName?: string)
     ]);
     
     const employeesByPosition = employees.reduce((acc, emp) => {
-        const position = emp.position || 'Unassigned';
-        const existing = acc.find(item => item.name === position);
-        if (existing) {
-            existing.value += 1;
-        } else {
-            acc.push({ name: position, value: 1 });
-        }
+        (emp.positions || ['Unassigned']).forEach(position => {
+            const existing = acc.find(item => item.name === position);
+            if (existing) {
+                existing.value += 1;
+            } else {
+                acc.push({ name: position, value: 1 });
+            }
+        });
         return acc;
     }, [] as { name: string, value: number }[]);
+    
+    const employeesByShift = employees.reduce((acc, emp) => {
+        const shift = emp.shift || 'Unassigned';
+        acc[shift] = (acc[shift] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
     
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -92,7 +100,8 @@ async function getAdminProjectDashboardData(siteId?: string, shiftName?: string)
         employeesByPosition: employeesByPosition.sort((a,b) => b.value - a.value),
         leaveRecommendation,
         warehouseItems,
-        attendanceRecords
+        attendanceRecords,
+        employeesByShift,
     };
 }
 

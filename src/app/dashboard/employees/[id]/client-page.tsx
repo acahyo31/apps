@@ -412,10 +412,10 @@ export default function EmployeeProfileClientPage({ employee, isPortalView = fal
                 <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5"/> Documents</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <PhotoItem label="KTP Photo" src={employee.ktpPhoto} hint="ID card" />
-                <PhotoItem label="SIM Photo" src={employee.simPhoto} hint="drivers license" />
-                <PhotoItem label="SIO Photo" src={employee.sioPhoto} hint="license" />
-                <PhotoItem label="Kartu Keluarga Photo" src={employee.kartuKeluargaPhoto} hint="family card" />
+                <PhotoItem label="Foto KTP" src={employee.ktpPhoto} hint="ID card" />
+                <PhotoItem label="Foto SIM" src={employee.simPhoto} hint="drivers license" />
+                <PhotoItem label="Foto SIO" src={employee.sioPhoto} hint="license" />
+                <PhotoItem label="Kartu Keluarga" src={employee.kartuKeluargaPhoto} hint="family card" />
                 <PhotoItem label="Buku Rekening" src={employee.bankBookPhoto} hint="bank book" />
             </CardContent>
         </Card>
