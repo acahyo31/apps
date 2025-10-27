@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 export default async function CatchAllPage({ params }: { params: { catchAll: string[] } }) {
   const path = `/dashboard/${params.catchAll.join('/')}`;
