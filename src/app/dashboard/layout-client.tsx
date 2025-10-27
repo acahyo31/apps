@@ -203,8 +203,17 @@ export default function DashboardClientLayout({
   const lang = settings.language || 'id';
   
   useEffect(() => {
-    // Disable auto-refresh on the attendance page to prevent data loss
-    if (pathname === '/dashboard/attendance') {
+    // Define paths where auto-refresh should be disabled to prevent data loss
+    const noRefreshPaths = [
+      '/dashboard/attendance',
+      '/edit', // This will match any path ending with /edit, like the employee edit page
+    ];
+
+    const shouldDisableRefresh = noRefreshPaths.some(path => 
+        path.endsWith('/edit') ? pathname.endsWith(path) : pathname === path
+    );
+
+    if (shouldDisableRefresh) {
       return;
     }
 
