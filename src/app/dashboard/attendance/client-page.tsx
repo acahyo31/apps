@@ -21,9 +21,9 @@ import {
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, Download, Upload, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, Download, Upload, PlusCircle, Trash2, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getAttendanceByPeriod, saveAttendanceRecord, importAttendanceRecords } from '@/actions/attendance';
+import { getAttendanceByPeriod, saveAttendanceRecordsBatch, importAttendanceRecords } from '@/actions/attendance';
 import type { EmployeeWithPosition, AttendanceRecord, AppSettings, Site, OtherDeduction } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -71,17 +71,19 @@ export default function AttendanceClientPage({
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isSaving, startSaving] = useTransition();
   const [isImporting, startImportTransition] = useTransition();
 
   const lang = settings.language || 'id';
 
   const T = useMemo(() => ({
       title: lang === 'id' ? 'Input Absensi Karyawan' : 'Employee Attendance Input',
-      description: lang === 'id' ? 'Masukkan jumlah kehadiran, lembur, dan potongan untuk setiap karyawan. Data disimpan otomatis.' : 'Enter attendance, overtime, and deductions for each employee. Data is saved automatically.',
+      description: lang === 'id' ? 'Masukkan jumlah kehadiran, lembur, dan potongan untuk setiap karyawan.' : 'Enter attendance, overtime, and deductions for each employee.',
       filterByProject: lang === 'id' ? 'Filter berdasarkan proyek' : 'Filter by project',
       allProjects: lang === 'id' ? 'Semua Proyek' : 'All Projects',
       import: lang === 'id' ? 'Impor' : 'Import',
       export: lang === 'id' ? 'Ekspor' : 'Export',
+      saveAll: lang === 'id' ? 'Simpan Semua Perubahan' : 'Save All Changes',
       employee: lang === 'id' ? 'Karyawan' : 'Employee',
       attendance: lang === 'id' ? 'Kehadiran' : 'Attendance',
       overtime: lang === 'id' ? 'Lembur' : 'Overtime',
@@ -95,8 +97,8 @@ export default function AttendanceClientPage({
       addDeduction: lang === 'id' ? 'Tambah Potongan' : 'Add Deduction',
       noData: lang === 'id' ? 'Tidak ada data karyawan ditemukan untuk filter ini.' : 'No employee data found for this filter.',
       fetchError: lang === 'id' ? 'Gagal mengambil data absensi untuk periode yang dipilih.' : 'Failed to fetch attendance data for the selected period.',
-      saveSuccess: lang === 'id' ? 'Absensi untuk {name} telah diperbarui.' : 'Attendance for {name} has been updated.',
-      saveError: lang === 'id' ? 'Gagal menyimpan absensi untuk {name}.' : 'Failed to save attendance for {name}.',
+      saveSuccess: lang === 'id' ? 'Data absensi untuk {count} karyawan telah disimpan.' : 'Attendance data for {count} employees has been saved.',
+      saveError: lang === 'id' ? 'Gagal menyimpan data absensi.' : 'Failed to save attendance data.',
       exportSuccess: lang === 'id' ? 'Data absensi telah diekspor.' : 'Attendance data has been exported.',
       importSuccess: lang === 'id' ? 'Data absensi telah berhasil diimpor.' : 'Attendance data has been imported successfully.',
       importError: lang === 'id' ? 'Gagal menyimpan data yang diimpor ke database.' : 'Failed to save imported data to the database.',
@@ -252,35 +254,46 @@ export default function AttendanceClientPage({
         }
       };
     });
-    // Trigger save on removal
-    handleInputBlur(employeeId);
   };
 
+  const handleSaveAll = () => {
+    if (!user) return;
+    
+    const recordsToSave = filteredEmployees.map(emp => {
+        const data = attendanceData[emp.id] || {};
+        return {
+            employeeId: emp.id,
+            employeeName: emp.name,
+            period: period,
+            ...data
+        };
+    }).filter(record => Object.keys(record).length > 3); // Filter out empty records
 
-  const handleInputBlur = async (employeeId: string) => {
-      const employee = employees.find(e => e.id === employeeId);
-      const record = attendanceData[employeeId];
-      if (!employee || !record || !user) return;
-      
-      try {
-          await saveAttendanceRecord({
-              employeeId: employee.id,
-              employeeName: employee.name,
-              period: period,
-              ...record
-          }, { id: user.id, name: user.name, role: user.role });
-          toast({
-              title: T.saved,
-              description: T.saveSuccess.replace('{name}', employee.name),
-          });
-      } catch (error) {
-           toast({
-              variant: 'destructive',
-              title: T.error,
-              description: T.saveError.replace('{name}', employee.name),
-          });
+    if (recordsToSave.length === 0) {
+        toast({
+            title: "Tidak ada perubahan",
+            description: "Tidak ada data baru atau perubahan untuk disimpan.",
+        });
+        return;
+    }
+
+    startSaving(async () => {
+      const result = await saveAttendanceRecordsBatch(recordsToSave, { id: user.id, name: user.name, role: user.role });
+      if (result.success) {
+        toast({
+          title: T.success,
+          description: T.saveSuccess.replace('{count}', recordsToSave.length.toString()),
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: T.error,
+          description: T.saveError,
+        });
       }
+    });
   };
+
 
   const handleExport = () => {
     toast({
@@ -351,6 +364,10 @@ export default function AttendanceClientPage({
               <Download className="mr-2 h-4 w-4" />
               {T.export}
             </Button>
+            <Button onClick={handleSaveAll} disabled={isSaving}>
+              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {T.saveAll}
+            </Button>
           </div>
         </div>
       </CardHeader>
@@ -409,7 +426,6 @@ export default function AttendanceClientPage({
                               max="30"
                               value={attendanceData[emp.id]?.attendanceByPosition?.[posDetail.name] ?? ''}
                               onChange={(e) => handlePerPositionInputChange(emp.id, posDetail.name, 'attendanceByPosition', e.target.value)}
-                              onBlur={() => handleInputBlur(emp.id)}
                               className="h-8 w-24"
                             />
                           </div>
@@ -423,7 +439,6 @@ export default function AttendanceClientPage({
                               placeholder="e.g. 22"
                               value={attendanceData[emp.id]?.attendanceByPosition?.[posDetail.name] ?? ''}
                               onChange={(e) => handlePerPositionInputChange(emp.id, posDetail.name, 'attendanceByPosition', e.target.value)}
-                              onBlur={() => handleInputBlur(emp.id)}
                               className="h-8 w-24"
                             />
                           </div>
@@ -445,7 +460,6 @@ export default function AttendanceClientPage({
                               placeholder="e.g. 10"
                               value={attendanceData[emp.id]?.overtimeByPosition?.[posDetail.name] ?? ''}
                               onChange={(e) => handlePerPositionInputChange(emp.id, posDetail.name, 'overtimeByPosition', e.target.value)}
-                              onBlur={() => handleInputBlur(emp.id)}
                               className="h-8 w-24"
                             />
                           </div>
@@ -464,7 +478,6 @@ export default function AttendanceClientPage({
                       placeholder="e.g. 500000"
                       value={attendanceData[emp.id]?.bonus ?? ''}
                       onChange={(e) => handleInputChange(emp.id, 'bonus', e.target.value)}
-                      onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
                    <TableCell>
@@ -473,7 +486,6 @@ export default function AttendanceClientPage({
                       placeholder="e.g. 50000"
                       value={attendanceData[emp.id]?.potonganIdCard ?? ''}
                       onChange={(e) => handleInputChange(emp.id, 'potonganIdCard', e.target.value)}
-                      onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
                    <TableCell>
@@ -482,7 +494,6 @@ export default function AttendanceClientPage({
                       placeholder="e.g. 50000"
                       value={attendanceData[emp.id]?.potonganSimper ?? ''}
                       onChange={(e) => handleInputChange(emp.id, 'potonganSimper', e.target.value)}
-                      onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
                    <TableCell>
@@ -491,7 +502,6 @@ export default function AttendanceClientPage({
                       placeholder="e.g. 100000"
                       value={attendanceData[emp.id]?.potonganDenda ?? ''}
                       onChange={(e) => handleInputChange(emp.id, 'potonganDenda', e.target.value)}
-                      onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
                   <TableCell>
@@ -500,7 +510,6 @@ export default function AttendanceClientPage({
                       placeholder="e.g. 25000"
                       value={attendanceData[emp.id]?.potonganPph ?? ''}
                       onChange={(e) => handleInputChange(emp.id, 'potonganPph', e.target.value)}
-                      onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
                   <TableCell>
@@ -512,7 +521,6 @@ export default function AttendanceClientPage({
                             placeholder="Keterangan"
                             value={deduction.description}
                             onChange={(e) => handleOtherDeductionChange(emp.id, index, 'description', e.target.value)}
-                            onBlur={() => handleInputBlur(emp.id)}
                             className="h-8"
                           />
                           <Input
@@ -520,7 +528,6 @@ export default function AttendanceClientPage({
                             placeholder="Nominal"
                             value={deduction.amount || ''}
                             onChange={(e) => handleOtherDeductionChange(emp.id, index, 'amount', e.target.valueAsNumber || 0)}
-                            onBlur={() => handleInputBlur(emp.id)}
                             className="h-8 w-32"
                           />
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeOtherDeduction(emp.id, index)}>

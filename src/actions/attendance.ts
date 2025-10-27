@@ -91,6 +91,42 @@ export async function saveAttendanceRecord(data: Omit<AttendanceRecord, 'id'>, a
   });
 }
 
+export async function saveAttendanceRecordsBatch(records: Omit<AttendanceRecord, 'id'>[], actor: { id: string; name: string; role: string }): Promise<{ success: boolean }> {
+  const batch = writeBatch(db);
+  const period = records[0]?.period;
+
+  records.forEach(record => {
+    const { employeeId, period } = record;
+    const docId = `${employeeId}_${period}`;
+    const docRef = doc(db, 'attendance', docId);
+    const dateFromPeriod = new Date(period + '-01');
+
+    const cleanData: any = { ...record };
+    if (cleanData.otherDeductions) {
+      cleanData.otherDeductions = cleanData.otherDeductions.filter(
+        (d: any) => d.description && d.description.trim() !== '' && d.amount > 0
+      );
+    }
+    
+    batch.set(docRef, { ...cleanData, date: dateFromPeriod }, { merge: true });
+  });
+
+  try {
+    await batch.commit();
+    await createActivityLog({
+      userId: actor.id,
+      userName: actor.name,
+      userRole: actor.role,
+      action: 'UPDATE_ATTENDANCE_BATCH',
+      description: `Saved ${records.length} attendance records for period ${period}.`,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Error saving attendance records batch:", error);
+    return { success: false };
+  }
+}
+
 // Import multiple attendance records
 export async function importAttendanceRecords(records: Omit<AttendanceRecord, 'id'>[], actor: { id: string; name: string; role: string }): Promise<void> {
     const batch = writeBatch(db);
