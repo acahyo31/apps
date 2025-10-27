@@ -24,6 +24,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import Link from 'next/link';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
+import { getDepartments } from '@/actions/departments';
+import { getEmployees } from '@/actions/employees';
+import { getPositions } from '@/actions/positions';
+import { getSites } from '@/actions/sites';
+import { getUsers } from '@/actions/users';
+import { getAttendanceByPeriod } from '@/actions/attendance';
+import { getLeaveRequests } from '@/actions/leave';
+import { getPayrollHistoryByPeriod } from '@/actions/payroll';
+import { getPurchaseRequests } from '@/actions/purchasing';
+import { getKoperasiItems, getKoperasiOrders } from '@/actions/koperasi';
+import { getHseRecords } from '@/actions/hse';
+import { getViolationRecords } from '@/actions/violations';
+import { getVehicles } from '@/actions/vehicles';
+import { getP2hReports, getUnitConditionReports, getFuelRequests, getLatestDriverRoutes, getAllDriverAttendance } from '@/actions/driver';
+import { getPaymentRequests } from '@/actions/payment-requests';
+import { getWorkLogs } from '@/actions/work-logs';
+import { getCandidates } from '@/actions/candidates';
+import { getPerformanceReview, getKpiDefinitions } from '@/actions/performance';
+import { getPjAttendance } from '@/actions/pj';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
 
 // Helper to convert hex to HSL string
@@ -300,8 +323,33 @@ export default function SettingsPage() {
 
     const handleDownloadBackup = async () => {
         setDownloading(true);
-        toast({ title: 'Functionality Disabled', description: 'This feature is currently unavailable.' });
-        setDownloading(false);
+        try {
+            const collectionsToBackup = [
+                'employees', 'users', 'roles', 'sites', 'positions', 'departments',
+                'attendance', 'leaveRequests', 'payrollHistory', 'purchaseRequests',
+                'koperasiItems', 'koperasiOrders', 'hseRecords', 'violations',
+                'vehicles', 'p2hReports', 'unitConditionReports', 'fuelRequests',
+                'paymentRequests', 'workLogs', 'activityLogs', 'candidates',
+                'performanceReviews', 'kpiDefinitions', 'financeRecords', 'pjAttendance', 'driverAttendance', 'driverRoutes'
+            ];
+            
+            const zip = new JSZip();
+
+            for (const collectionName of collectionsToBackup) {
+                const querySnapshot = await getDocs(collection(db, collectionName));
+                const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                zip.file(`${collectionName}.json`, JSON.stringify(data, null, 2));
+            }
+
+            const content = await zip.generateAsync({ type: 'blob' });
+            saveAs(content, `staffhub-backup-${new Date().toISOString().slice(0, 10)}.zip`);
+            toast({ title: 'Success!', description: 'Data backup has been downloaded.' });
+        } catch (error) {
+            console.error('Backup error:', error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to create data backup.' });
+        } finally {
+            setDownloading(false);
+        }
     };
 
     const ColorInput = ({ label, id, value, onChange }: { label: string, id: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
@@ -576,7 +624,7 @@ export default function SettingsPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Button type="button" onClick={handleDownloadBackup} disabled={true}>
+                        <Button type="button" onClick={handleDownloadBackup} disabled={downloading}>
                             {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             {downloading ? (lang === 'id' ? 'Mengunduh...' : 'Downloading...') : (lang === 'id' ? 'Unduh Cadangan Data (JSON)' : 'Download Data Backup (JSON)')}
                         </Button>
