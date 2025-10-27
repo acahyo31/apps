@@ -19,17 +19,11 @@ import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, Pl
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import JSZip from 'jszip';
-import { saveAs } from 'file-saver';
-import { getDepartments } from '@/actions/departments';
-import { getEmployees } from '@/actions/employees';
-import { getLeaveRequests } from '@/actions/leave';
-import { getPositions } from '@/actions/positions';
 import { getRoles, updateRolePermissions } from '@/actions/roles';
-import { getUsers } from '@/actions/users';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
+import Link from 'next/link';
 
 
 // Helper to convert hex to HSL string
@@ -306,57 +300,8 @@ export default function SettingsPage() {
 
     const handleDownloadBackup = async () => {
         setDownloading(true);
-        toast({
-            title: 'Preparing Download',
-            description: 'Fetching all data from the database. This may take a moment...',
-        });
-
-        try {
-            const zip = new JSZip();
-            
-            const [
-                departments, 
-                employees, 
-                leaveRequests, 
-                positions, 
-                rolesData, 
-                users, 
-                appSettings
-            ] = await Promise.all([
-                getDepartments(),
-                getEmployees(),
-                getLeaveRequests(),
-                getPositions(),
-                getRoles(),
-                getUsers(),
-                getSettings()
-            ]);
-
-            zip.file("departments.json", JSON.stringify(departments, null, 2));
-            zip.file("employees.json", JSON.stringify(employees, null, 2));
-            zip.file("leaveRequests.json", JSON.stringify(leaveRequests, null, 2));
-            zip.file("positions.json", JSON.stringify(positions, null, 2));
-            zip.file("roles.json", JSON.stringify(rolesData, null, 2));
-            zip.file("users.json", JSON.stringify(users, null, 2));
-            zip.file("settings.json", JSON.stringify(appSettings, null, 2));
-
-            const content = await zip.generateAsync({ type: "blob" });
-            saveAs(content, "firestore-backup.zip");
-
-            toast({
-                title: 'Success!',
-                description: 'Database backup has been downloaded.',
-            });
-        } catch (error) {
-            console.error("Backup failed:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'Failed to download data backup.',
-            });
-        } finally {
-            setDownloading(false);
-        }
+        toast({ title: 'Functionality Disabled', description: 'This feature is currently unavailable.' });
+        setDownloading(false);
     };
 
     const ColorInput = ({ label, id, value, onChange }: { label: string, id: string, value: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
@@ -631,7 +576,7 @@ export default function SettingsPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Button type="button" onClick={handleDownloadBackup} disabled={downloading}>
+                        <Button type="button" onClick={handleDownloadBackup} disabled={true}>
                             {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             {downloading ? (lang === 'id' ? 'Mengunduh...' : 'Downloading...') : (lang === 'id' ? 'Unduh Cadangan Data (JSON)' : 'Download Data Backup (JSON)')}
                         </Button>
