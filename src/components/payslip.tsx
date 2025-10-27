@@ -261,7 +261,7 @@ export default function Payslip({
 
         <footer className="mt-12 text-center text-xs text-gray-400">
           <div className="whitespace-pre-wrap">{T.footer}</div>
-          <div>{settings.appName} &amp;copy; {new Date().getFullYear()}</div>
+          <div>{settings.appName} © {new Date().getFullYear()}</div>
         </footer>
       </div>
     </div>
