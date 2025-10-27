@@ -32,7 +32,7 @@ export default async function ViolationsPage() {
     return {
       ...rec,
       date: (rec.date as Date).toISOString(),
-      expiresInDays: expiresInDays > 0 ? expiresInDays : 0,
+      expiresInDays: expiresInDays > 0 ? expiresInDays : undefined,
     };
   });
 

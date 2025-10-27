@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
@@ -73,11 +74,12 @@ export default function ViolationsClientPage({
 
   const filteredRecords = useMemo(() => {
     return records.filter(rec => {
+      const selectedSite = sites.find(s => s.id === siteFilter);
       const matchesName = nameFilter === '' || rec.employeeName.toLowerCase().includes(nameFilter.toLowerCase());
-      const matchesSite = siteFilter === 'all' || rec.siteLocation === siteFilter;
+      const matchesSite = siteFilter === 'all' || rec.siteLocation === selectedSite?.name;
       return matchesName && matchesSite;
     });
-  }, [records, nameFilter, siteFilter]);
+  }, [records, nameFilter, siteFilter, sites]);
 
   const handleDelete = (id: string) => {
     startTransition(async () => {
@@ -116,7 +118,7 @@ export default function ViolationsClientPage({
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="all">Semua Proyek</SelectItem>
-                    {sites.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                    {sites.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                 </SelectContent>
             </Select>
             <Button variant="outline" onClick={handleExport} disabled={true}><Download className="mr-2 h-4 w-4"/>Ekspor</Button>
