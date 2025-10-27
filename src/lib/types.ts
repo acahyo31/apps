@@ -5,6 +5,12 @@ export type Allowance = {
   amount: number;
 };
 
+export type OtherDeduction = {
+  description: string;
+  amount: number;
+};
+
+
 export type Employee = {
   id: string;
   name:string;
@@ -243,6 +249,7 @@ export type AttendanceRecord = {
     potonganKoperasi?: number;
     potonganHse?: number;
     bonus?: number;
+    otherDeductions?: OtherDeduction[];
 };
 
 export type PurchaseRequestItem = {

@@ -21,10 +21,10 @@ import {
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, Download, Upload } from 'lucide-react';
+import { Loader2, Download, Upload, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getAttendanceByPeriod, saveAttendanceRecord, importAttendanceRecords } from '@/actions/attendance';
-import type { EmployeeWithPosition, AttendanceRecord, AppSettings, Site } from '@/lib/types';
+import type { EmployeeWithPosition, AttendanceRecord, AppSettings, Site, OtherDeduction } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -35,7 +35,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import * as XLSX from 'xlsx';
 import { useUser } from '@/contexts/user-context';
 
 type AttendanceData = {
@@ -47,6 +46,7 @@ type AttendanceData = {
         potonganDenda?: number;
         potonganPph?: number;
         bonus?: number;
+        otherDeductions?: OtherDeduction[];
     }
 }
 
@@ -91,6 +91,8 @@ export default function AttendanceClientPage({
       simperDeduction: lang === 'id' ? 'Potongan SIMPER' : 'SIMPER Deduction',
       fineDeduction: lang === 'id' ? 'Potongan Denda' : 'Fine Deduction',
       pphDeduction: lang === 'id' ? 'Potongan PPh' : 'PPh Deduction',
+      otherDeductions: lang === 'id' ? 'Potongan Lainnya' : 'Other Deductions',
+      addDeduction: lang === 'id' ? 'Tambah Potongan' : 'Add Deduction',
       noData: lang === 'id' ? 'Tidak ada data karyawan ditemukan untuk filter ini.' : 'No employee data found for this filter.',
       fetchError: lang === 'id' ? 'Gagal mengambil data absensi untuk periode yang dipilih.' : 'Failed to fetch attendance data for the selected period.',
       saveSuccess: lang === 'id' ? 'Absensi untuk {name} telah diperbarui.' : 'Attendance for {name} has been updated.',
@@ -118,9 +120,6 @@ export default function AttendanceClientPage({
     if (!assignedSites) return employees;
     
     if (projectFilter === 'all') {
-      // HR/Admins can see all if they select "All Projects"
-      // Admin Proyek will have `assignedSites` and this should ideally not be 'all'
-      // but as a fallback, show their assigned employees.
       return employees;
     }
     const selectedSite = assignedSites.find(site => site.id === projectFilter);
@@ -139,6 +138,7 @@ export default function AttendanceClientPage({
             potonganDenda: record.potonganDenda,
             potonganPph: record.potonganPph,
             bonus: record.bonus,
+            otherDeductions: record.otherDeductions || [],
         };
     });
     setAttendanceData(initialData);
@@ -163,6 +163,7 @@ export default function AttendanceClientPage({
                 potonganDenda: record.potonganDenda,
                 potonganPph: record.potonganPph,
                 bonus: record.bonus,
+                otherDeductions: record.otherDeductions || [],
             };
         });
         setAttendanceData(newData);
@@ -211,36 +212,62 @@ export default function AttendanceClientPage({
       });
   };
 
+  const handleOtherDeductionChange = (employeeId: string, index: number, field: 'description' | 'amount', value: string | number) => {
+    setAttendanceData(prev => {
+      const currentDeductions = prev[employeeId]?.otherDeductions || [];
+      const updatedDeductions = [...currentDeductions];
+      updatedDeductions[index] = { ...updatedDeductions[index], [field]: value };
+      return {
+        ...prev,
+        [employeeId]: {
+          ...prev[employeeId],
+          otherDeductions: updatedDeductions
+        }
+      };
+    });
+  };
+
+  const addOtherDeduction = (employeeId: string) => {
+    setAttendanceData(prev => {
+      const currentDeductions = prev[employeeId]?.otherDeductions || [];
+      return {
+        ...prev,
+        [employeeId]: {
+          ...prev[employeeId],
+          otherDeductions: [...currentDeductions, { description: '', amount: 0 }]
+        }
+      };
+    });
+  };
+
+  const removeOtherDeduction = (employeeId: string, index: number) => {
+    setAttendanceData(prev => {
+      const currentDeductions = prev[employeeId]?.otherDeductions || [];
+      const updatedDeductions = currentDeductions.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        [employeeId]: {
+          ...prev[employeeId],
+          otherDeductions: updatedDeductions
+        }
+      };
+    });
+    // Trigger save on removal
+    handleInputBlur(employeeId);
+  };
+
+
   const handleInputBlur = async (employeeId: string) => {
       const employee = employees.find(e => e.id === employeeId);
       const record = attendanceData[employeeId];
       if (!employee || !record || !user) return;
       
-      const hasPerPositionData =
-        (record.attendanceByPosition && Object.values(record.attendanceByPosition).some(v => v !== undefined)) ||
-        (record.overtimeByPosition && Object.values(record.overtimeByPosition).some(v => v !== undefined));
-
-      const hasOtherData =
-        record.potonganIdCard !== undefined || record.potonganSimper !== undefined ||
-        record.potonganDenda !== undefined || record.potonganPph !== undefined ||
-        record.bonus !== undefined;
-
-      if (!hasPerPositionData && !hasOtherData) {
-        return;
-      }
-
       try {
           await saveAttendanceRecord({
               employeeId: employee.id,
               employeeName: employee.name,
               period: period,
-              attendanceByPosition: record.attendanceByPosition,
-              overtimeByPosition: record.overtimeByPosition,
-              potonganIdCard: record.potonganIdCard,
-              potonganSimper: record.potonganSimper,
-              potonganDenda: record.potonganDenda,
-              potonganPph: record.potonganPph,
-              bonus: record.bonus,
+              ...record
           }, { id: user.id, name: user.name, role: user.role });
           toast({
               title: T.saved,
@@ -256,8 +283,6 @@ export default function AttendanceClientPage({
   };
 
   const handleExport = () => {
-    // This export format will be complex with multiple positions.
-    // For now, let's just show a simple toast message.
     toast({
         title: 'Info',
         description: 'Export with multiple positions is a complex feature and will be implemented later.',
@@ -265,8 +290,6 @@ export default function AttendanceClientPage({
   };
 
   const handleImportClick = () => {
-    // This import format will be complex with multiple positions.
-    // For now, let's just show a simple toast message.
     fileInputRef.current?.click();
      toast({
         title: 'Info',
@@ -350,6 +373,7 @@ export default function AttendanceClientPage({
               <TableHead className="min-w-[150px]">{T.simperDeduction}</TableHead>
               <TableHead className="min-w-[150px]">{T.fineDeduction}</TableHead>
               <TableHead className="min-w-[150px]">{T.pphDeduction}</TableHead>
+              <TableHead className="min-w-[250px]">{T.otherDeductions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -479,11 +503,41 @@ export default function AttendanceClientPage({
                       onBlur={() => handleInputBlur(emp.id)}
                     />
                   </TableCell>
+                  <TableCell>
+                    <div className="space-y-2">
+                      {(attendanceData[emp.id]?.otherDeductions || []).map((deduction, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Input
+                            type="text"
+                            placeholder="Keterangan"
+                            value={deduction.description}
+                            onChange={(e) => handleOtherDeductionChange(emp.id, index, 'description', e.target.value)}
+                            onBlur={() => handleInputBlur(emp.id)}
+                            className="h-8"
+                          />
+                          <Input
+                            type="number"
+                            placeholder="Nominal"
+                            value={deduction.amount || ''}
+                            onChange={(e) => handleOtherDeductionChange(emp.id, index, 'amount', e.target.valueAsNumber || 0)}
+                            onBlur={() => handleInputBlur(emp.id)}
+                            className="h-8 w-32"
+                          />
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeOtherDeduction(emp.id, index)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button variant="outline" size="sm" className="w-full" onClick={() => addOtherDeduction(emp.id)}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> {T.addDeduction}
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               )})
             ) : (
               <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center">
+                <TableCell colSpan={10} className="h-24 text-center">
                   {T.noData}
                 </TableCell>
               </TableRow>

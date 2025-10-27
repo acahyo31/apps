@@ -70,8 +70,17 @@ export async function saveAttendanceRecord(data: Omit<AttendanceRecord, 'id'>, a
   const { employeeId, period } = data;
   const docId = `${employeeId}_${period}`;
   const docRef = doc(db, 'attendance', docId);
+
+  // Filter out any empty otherDeductions before saving
+  const cleanData = { ...data };
+  if (cleanData.otherDeductions) {
+      cleanData.otherDeductions = cleanData.otherDeductions.filter(
+          d => d.description && d.description.trim() !== '' && d.amount > 0
+      );
+  }
+
   const dateFromPeriod = new Date(period + '-01');
-  await setDoc(docRef, { ...data, date: dateFromPeriod }, { merge: true });
+  await setDoc(docRef, { ...cleanData, date: dateFromPeriod }, { merge: true });
 
   await createActivityLog({
     userId: actor.id,
