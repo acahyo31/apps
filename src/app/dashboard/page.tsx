@@ -161,7 +161,7 @@ async function getDashboardData(user: any) {
             acc[status as keyof typeof acc] = 1;
         }
         return acc;
-    }, { active: 0, nonaktif: 0, resign: 0, phk: 0, pending: 0, "Pending PHK Approval": 0 });
+    }, { active: 0, nonaktif: 0, resign: 0, phk: 0, pending: 0, 'Pending PHK Approval': 0, 'Verifikasi Data': 0 });
 
     const leaveRecommendation = allEmployees
         .filter(emp => emp.employeeStatus === 'active')
@@ -362,7 +362,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
                     </CardHeader>
                     <CardContent className="space-y-2 pt-2">
                        <StatusItem icon={<UserCheck className="h-4 w-4 text-green-500" />} label={T.active} value={stats.employeesByStatus.active} color="bg-green-100 text-green-800" />
-                       <StatusItem icon={<UserPlus className="h-4 w-4 text-yellow-500" />} label={T.pendingRegistrations} value={stats.employeesByStatus.pending} color="bg-yellow-100 text-yellow-800" />
+                       <StatusItem icon={<UserPlus className="h-4 w-4 text-yellow-500" />} label={T.pendingRegistrations} value={(stats.employeesByStatus.pending || 0) + (stats.employeesByStatus['Verifikasi Data'] || 0) + (stats.employeesByStatus['Pending PHK Approval'] || 0)} color="bg-yellow-100 text-yellow-800" />
                        <StatusItem icon={<LogOut className="h-4 w-4 text-blue-500" />} label={T.resign} value={stats.employeesByStatus.resign} color="bg-blue-100 text-blue-800" />
                        <StatusItem icon={<CircleSlash className="h-4 w-4 text-red-500" />} label={T.phk} value={stats.employeesByStatus.phk} color="bg-red-100 text-red-800" />
                     </CardContent>

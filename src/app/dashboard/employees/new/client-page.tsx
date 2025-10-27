@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -194,6 +195,16 @@ export default function NewEmployeePageClient({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (selectedPositions.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Setidaknya satu jabatan harus dipilih.',
+        });
+        return;
+    }
+
     setLoading(true);
 
     const formData = new FormData(event.currentTarget);

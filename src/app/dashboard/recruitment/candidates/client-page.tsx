@@ -249,7 +249,7 @@ export default function CandidatesClientPage({
                     {candidate.status === 'Diterima' ? (
                        <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="default" size="sm">
+                            <Button variant="default" size="sm" disabled={candidate.status === 'Diproses'}>
                               <UserPlus className="mr-2 h-4 w-4"/> Proses
                             </Button>
                           </AlertDialogTrigger>

@@ -237,12 +237,9 @@ export async function updateEmployee(
         employeeData.canGeneratePayslip = employee.canGeneratePayslip === true || (employee as any).canGeneratePayslip === 'on';
    }
 
-  // If accountType is pribadi, set accountHolderName to employee name
+  // If accountType is pribadi, set accountHolderName to employee name. Use the new name if it's being updated.
   if (employeeData.accountType === 'pribadi') {
-        const originalEmployeeDoc = await getDoc(doc(db, 'employees', id));
-        if(originalEmployeeDoc.exists()) {
-            employeeData.accountHolderName = originalEmployeeDoc.data().name;
-        }
+    employeeData.accountHolderName = employeeData.name;
   }
 
 
