@@ -76,7 +76,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
   const [reportsTo, setReportsTo] = useState(employee.reportsTo);
-  const [siteLocation, setSiteLocation] = useState(employee.siteLocation || '');
+  const [siteId, setSiteId] = useState('');
   
   const [photoPreview, setPhotoPreview] = useState<string | null>(employee.avatar || null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(employee.ktpPhoto || null);
@@ -91,18 +91,11 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
 
   const filteredPositions = useMemo(() => {
-    if (!siteLocation) {
-        const siteForEmployee = sites.find(s => s.name === employee.siteLocation);
-        if (siteForEmployee) {
-             return positions.filter(p => !p.projectName || p.projectName === siteForEmployee.name);
-        }
-        return positions.filter(p => !p.projectName);
-    }
-    const site = sites.find(s => s.name === siteLocation);
-    if (!site) return positions.filter(p => !p.projectName);
+    const selectedSite = sites.find(s => s.id === siteId);
+    if (!selectedSite) return positions.filter(p => !p.projectName);
 
-    return positions.filter(p => !p.projectName || p.projectName === site.name);
-  }, [positions, siteLocation, sites, employee.siteLocation]);
+    return positions.filter(p => !p.projectName || p.projectName === selectedSite.name);
+  }, [positions, siteId, sites]);
 
 
   useEffect(() => {
@@ -116,6 +109,11 @@ export default function EditEmployeePageClient({ employee, departments, position
     const med = parseDate(employee.messEntryDate);
     const csd = parseDate(employee.contractStartDate);
     const ced = parseDate(employee.contractEndDate);
+    
+    const initialSite = sites.find(s => s.name === employee.siteLocation);
+    if (initialSite) {
+        setSiteId(initialSite.id);
+    }
 
     setDateOfBirth(dob);
     setMessEntryDate(med);
@@ -140,7 +138,7 @@ export default function EditEmployeePageClient({ employee, departments, position
             .filter((p): p is SelectedPosition => p !== null)
     );
     setAccountType(employee.accountType);
-  }, [employee, positions]);
+  }, [employee, positions, sites]);
 
   useEffect(() => {
     if (contractStartDate && contractDurationMonths !== undefined && contractDurationMonths > 0) {
@@ -158,9 +156,9 @@ export default function EditEmployeePageClient({ employee, departments, position
   }, [accountType, employeeName]);
   
   const handleSiteChange = (value: string) => {
+    setSiteId(value);
     const siteName = sites.find(s => s.id === value)?.name || '';
-    setSiteLocation(siteName);
-    // Reset selected positions if they are not valid for the new site
+    
     setSelectedPositions(prev => prev.filter(pos => {
         const positionDetails = positions.find(p => p.name === pos.name);
         return !positionDetails?.projectName || positionDetails.projectName === siteName;
@@ -236,8 +234,7 @@ export default function EditEmployeePageClient({ employee, departments, position
     delete data.positionToAdd;
     delete data.reportsTo;
     
-    // Convert siteLocation (which is a name) back to an id if needed, or handle it server side.
-    // For now, assume the name is sufficient.
+    const selectedSite = sites.find(s => s.id === siteId);
 
     const employeeData: Partial<Employee> = {
         ...data,
@@ -255,7 +252,7 @@ export default function EditEmployeePageClient({ employee, departments, position
         bankBookPhoto: bankBookPreview,
         canGeneratePayslip: (data.canGeneratePayslip === 'on'),
         positions: selectedPositions.map(p => p.name),
-        siteLocation: siteLocation,
+        siteLocation: selectedSite?.name || '',
     } as Partial<Employee>;
     
     try {
@@ -591,13 +588,13 @@ export default function EditEmployeePageClient({ employee, departments, position
               
                 <div className="space-y-2">
                 <Label htmlFor="siteLocation">Lokasi/Site</Label>
-                <Select name="siteLocation" value={siteLocation} onValueChange={(val) => handleSiteChange(val)}>
+                <Select name="siteLocation" value={siteId} onValueChange={handleSiteChange}>
                   <SelectTrigger id="siteLocation-select">
                     <SelectValue placeholder="Select site" />
                   </SelectTrigger>
                   <SelectContent>
                      {sites.map((site) => (
-                        <SelectItem key={site.id} value={site.name}>{site.name}</SelectItem>
+                        <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
