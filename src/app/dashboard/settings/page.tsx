@@ -76,6 +76,7 @@ const allMenus = [
   { id: 'employee-review', label: "Tinjau Registrasi" },
   { id: 'candidate-data', label: 'Data Kandidat' },
   { id: 'leave-schedule', label: 'Jadwal Cuti' },
+  { id: 'shift-management', label: 'Kelola Shift' },
   { id: 'separations', label: 'Proses Resign/PHK' },
   { id: 'separations-review', label: 'Tinjau PHK' },
   { id: 'bpjs-id-simper', label: 'BPJS, ID & SIMPER' },
