@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths } from 'date-fns';
-import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -284,12 +284,14 @@ export default function EditEmployeePageClient({ employee, departments, position
     label,
     preview,
     onChange,
+    onRemove,
     required = false,
   }: {
     id: string;
     label: string;
     preview: string | null;
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onRemove: () => void;
     required?: boolean;
   }) => (
      <div className="space-y-2">
@@ -301,15 +303,22 @@ export default function EditEmployeePageClient({ employee, departments, position
             <Upload className="h-8 w-8 text-muted-foreground" />
           </AvatarFallback>
         </Avatar>
-        <Input
-          id={id}
-          name={id}
-          type="file"
-          accept="image/png, image/jpeg, image/jpg, image/x-icon, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          onChange={onChange}
-          className="max-w-sm"
-          required={required && !preview}
-        />
+        <div className="flex flex-col gap-2">
+          <Input
+            id={id}
+            name={id}
+            type="file"
+            accept="image/png, image/jpeg, image/jpg, image/x-icon, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={onChange}
+            className="max-w-sm"
+            required={required && !preview}
+          />
+          {preview && (
+            <Button type="button" variant="destructive" size="sm" onClick={onRemove}>
+                <X className="mr-2 h-4 w-4" /> Hapus
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -335,7 +344,7 @@ export default function EditEmployeePageClient({ employee, departments, position
           <form onSubmit={handleSubmit} className="space-y-8">
             <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-3">
               <div className="md:col-span-3">
-                 <FileInput id="photo" label="Photo" preview={photoPreview} onChange={(e) => handleFileChange(e, setPhotoPreview)} />
+                 <FileInput id="photo" label="Photo" preview={photoPreview} onChange={(e) => handleFileChange(e, setPhotoPreview)} onRemove={() => setPhotoPreview(null)} />
               </div>
 
               <div className="space-y-2">
@@ -513,8 +522,8 @@ export default function EditEmployeePageClient({ employee, departments, position
                         </div>
                         {accountType === 'keluarga' && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t">
-                                <FileInput id="kartuKeluargaPhoto" label="Foto Kartu Keluarga" preview={kkPreview} onChange={(e) => handleFileChange(e, setKkPreview)} required={true} />
-                                <FileInput id="bankBookPhoto" label="Foto Halaman Depan Buku Rekening" preview={bankBookPreview} onChange={(e) => handleFileChange(e, setBankBookPreview)} required={true} />
+                                <FileInput id="kartuKeluargaPhoto" label="Foto Kartu Keluarga" preview={kkPreview} onChange={(e) => handleFileChange(e, setKkPreview)} onRemove={() => setKkPreview(null)} required={true} />
+                                <FileInput id="bankBookPhoto" label="Foto Halaman Depan Buku Rekening" preview={bankBookPreview} onChange={(e) => handleFileChange(e, setBankBookPreview)} onRemove={() => setBankBookPreview(null)} required={true} />
                             </div>
                         )}
                     </CardContent>
@@ -562,9 +571,9 @@ export default function EditEmployeePageClient({ employee, departments, position
               )}
 
               <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8">
-                <FileInput id="ktpPhoto" label="Foto ID Card" preview={ktpPreview} onChange={(e) => handleFileChange(e, setKtpPreview)} />
-                <FileInput id="simPhoto" label="Foto SIMPER" preview={simPreview} onChange={(e) => handleFileChange(e, setSimPreview)} />
-                <FileInput id="sioPhoto" label="Foto SIO" preview={sioPreview} onChange={(e) => handleFileChange(e, setSioPreview)} />
+                <FileInput id="ktpPhoto" label="Foto KTP" preview={ktpPreview} onChange={(e) => handleFileChange(e, setKtpPreview)} onRemove={() => setKtpPreview(null)} />
+                <FileInput id="simPhoto" label="Foto SIM" preview={simPreview} onChange={(e) => handleFileChange(e, setSimPreview)} onRemove={() => setSimPreview(null)} />
+                <FileInput id="sioPhoto" label="Foto SIO" preview={sioPreview} onChange={(e) => handleFileChange(e, setSioPreview)} onRemove={() => setSioPreview(null)} />
               </div>
 
               <div className="space-y-2">
