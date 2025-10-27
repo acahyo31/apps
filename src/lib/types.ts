@@ -538,4 +538,40 @@ export type DriverRouteLog = {
   notes?: string;
 };
 
+export type LetterCategory = 'Internal' | 'Eksternal' | 'Pemerintahan' | 'Swasta' | 'Lainnya';
+export type LetterFunction = 'Undangan' | 'Pemberitahuan' | 'Permohonan' | 'Perjanjian' | 'Laporan' | 'Lainnya';
+
+export type IncomingLetter = {
+  id: string;
+  letterNumber: string;
+  dateReceived: Date | string;
+  from: string;
+  regarding: string;
+  department: string;
+  category: LetterCategory;
+  function: LetterFunction;
+  documentUrl: string;
+  documentName: string;
+  createdBy: string;
+  createdAt: Date | string;
+};
+
+export type OutgoingLetter = {
+  id: string; // The auto-generated letter number
+  department: string;
+  category: LetterCategory;
+  function: LetterFunction;
+  regarding: string;
+  status: 'Generated' | 'Used';
+  qrCodeUrl?: string;
+  documentUrl?: string; // URL of the final uploaded document
+  documentName?: string;
+  createdBy: string;
+  createdAt: Date | string;
+  usedAt?: Date | string;
+  usedBy?: string;
+};
+
   
+
+    

@@ -60,7 +60,8 @@ import {
   FileClock,
   ClipboardEdit,
   Grid3x3,
-  Clock
+  Clock,
+  Mail,
 } from "lucide-react";
 import type { AppSettings, User, Role, MenuOrderItem } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -87,6 +88,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'bpjs-id-simper', href: "/dashboard/bpjs-id-simper", icon: Database, label: "BPJS, ID & SIMPER" },
   { id: 'violations', href: "/dashboard/violations", icon: AlertTriangle, label: "Catatan Pelanggaran" },
   { id: 'work-log', href: "/dashboard/work-log", icon: Book, label: "Buku Catatan Kerja" },
+  { id: 'letters', href: "/dashboard/letters", icon: Mail, label: "Surat Masuk & Keluar" },
   
   // Payroll & Absensi
   { id: 'attendance', href: "/dashboard/attendance", icon: ClipboardCheck, label: lang === 'id' ? "Input Absensi" : "Attendance Input" },
@@ -155,6 +157,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'bpjs-id-simper' },
     { id: 'violations' },
     { id: 'work-log' },
+    { id: 'letters' },
     { id: 'attendance' },
     { id: 'payroll' },
     { id: 'payslip' },
@@ -375,3 +378,5 @@ export default function DashboardClientLayout({
     </SidebarProvider>
   );
 }
+
+    

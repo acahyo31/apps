@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -15,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog, Trash2, Grid3x3 } from 'lucide-react';
+import { Loader2, Upload, Download, ShieldCheck, Archive, ArrowUp, ArrowDown, PlusCircle, Book, ClipboardEdit, UserCog, Trash2, Grid3x3, Mail } from 'lucide-react';
 import { getSettings, saveSettings } from '@/actions/settings';
 import type { AppSettings, Role, MenuOrderItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -82,6 +83,7 @@ const allMenus = [
   { id: 'bpjs-id-simper', label: 'BPJS, ID & SIMPER' },
   { id: 'violations', label: 'Catatan Pelanggaran' },
   { id: 'work-log', label: 'Buku Catatan Kerja' },
+  { id: 'letters', label: 'Surat Masuk & Keluar' },
   { id: 'attendance', label: 'Input Absensi' },
   { id: 'payroll', label: 'Payroll' },
   { id: 'payslip', label: 'Cetak Slip Gaji' },
@@ -664,3 +666,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
