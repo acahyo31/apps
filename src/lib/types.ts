@@ -208,7 +208,11 @@ export type Position = {
 
 export type MenuOrderItem = {
   id: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  disabledImage?: string;
 };
+
 
 export type AppSettings = {
   id?: string;

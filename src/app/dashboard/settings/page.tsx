@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -26,25 +27,6 @@ import { Switch } from '@/components/ui/switch';
 import Link from 'next/link';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
-import { getDepartments } from '@/actions/departments';
-import { getEmployees } from '@/actions/employees';
-import { getPositions } from '@/actions/positions';
-import { getSites } from '@/actions/sites';
-import { getUsers } from '@/actions/users';
-import { getAttendanceByPeriod } from '@/actions/attendance';
-import { getLeaveRequests } from '@/actions/leave';
-import { getPayrollHistoryByPeriod } from '@/actions/payroll';
-import { getPurchaseRequests } from '@/actions/purchasing';
-import { getKoperasiItems, getKoperasiOrders } from '@/actions/koperasi';
-import { getHseRecords } from '@/actions/hse';
-import { getViolationRecords } from '@/actions/violations';
-import { getVehicles } from '@/actions/vehicles';
-import { getP2hReports, getUnitConditionReports, getFuelRequests, getLatestDriverRoutes, getAllDriverAttendance } from '@/actions/driver';
-import { getPaymentRequests } from '@/actions/payment-requests';
-import { getWorkLogs } from '@/actions/work-logs';
-import { getCandidates } from '@/actions/candidates';
-import { getPerformanceReview, getKpiDefinitions } from '@/actions/performance';
-import { getPjAttendance } from '@/actions/pj';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 
@@ -166,13 +148,23 @@ export default function SettingsPage() {
                 const allMenuIds = allMenus.map(m => m.id);
                 const currentMenuOrder = initialMenuOrder && initialMenuOrder.length > 0 
                     ? initialMenuOrder 
-                    : allMenuIds.map(id => ({ id }));
+                    : allMenuIds.map(id => ({ id, disabled: false, disabledReason: '', disabledImage: '' }));
                 
                 const ordered = currentMenuOrder
-                    .map(item => allMenus.find(m => m.id === item.id))
-                    .filter(Boolean) as {id: string, label: string}[];
+                    .map(item => {
+                        const menuItem = allMenus.find(m => m.id === item.id);
+                        if (!menuItem) return null;
+                        return {
+                            id: item.id,
+                            label: menuItem.label,
+                            disabled: item.disabled || false,
+                            disabledReason: item.disabledReason || '',
+                            disabledImage: item.disabledImage || '',
+                        };
+                    })
+                    .filter(Boolean) as (MenuOrderItem & { label: string })[];
 
-                setMenuOrder(ordered.map(m => ({ id: m.id })));
+                setMenuOrder(ordered);
                 
                 setRoles(rolesData);
                 const initialPermissions: Record<string, string[]> = {};
@@ -199,7 +191,7 @@ export default function SettingsPage() {
     
     const handleAddMenu = () => {
         if (menuToAdd) {
-            setMenuOrder(prev => [...prev, { id: menuToAdd }]);
+            setMenuOrder(prev => [...prev, { id: menuToAdd, disabled: false, disabledReason: '', disabledImage: '' }]);
             setMenuToAdd('');
         }
     };
@@ -207,6 +199,13 @@ export default function SettingsPage() {
     const handleRemoveMenu = (menuId: string) => {
         setMenuOrder(prev => prev.filter(item => item.id !== menuId));
     };
+
+    const handleMenuConfigChange = (menuId: string, field: keyof MenuOrderItem, value: any) => {
+        setMenuOrder(prev => prev.map(item => 
+            item.id === menuId ? { ...item, [field]: value } : item
+        ));
+    };
+
 
     const handlePermissionChange = (roleId: string, menuId: string, checked: boolean) => {
         setPermissions(prev => {
@@ -230,10 +229,10 @@ export default function SettingsPage() {
     const handleSaveMenuOrder = async () => {
         setSavingMenu(true);
         try {
-            await saveSettings({ ...settings, menuOrder: menuOrder });
-            toast({ title: 'Success!', description: 'Menu order has been saved.' });
+            await saveSettings({ ...settings, menuOrder });
+            toast({ title: 'Success!', description: 'Menu settings have been saved.' });
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to save menu order.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to save menu settings.' });
         } finally {
             setSavingMenu(false);
         }
@@ -524,8 +523,8 @@ export default function SettingsPage() {
                 
                 <Card>
                     <CardHeader>
-                         <CardTitle>Pengaturan Urutan Menu</CardTitle>
-                        <CardDescription>Atur ulang urutan menu di sidebar.</CardDescription>
+                         <CardTitle>Pengaturan Menu & Halaman</CardTitle>
+                        <CardDescription>Atur urutan menu di sidebar, serta aktifkan atau nonaktifkan halaman tertentu.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="border rounded-md">
@@ -533,20 +532,42 @@ export default function SettingsPage() {
                             const menuItem = allMenus.find(m => m.id === item.id);
                             if (!menuItem) return null;
                             return (
-                                <div key={item.id} className="flex items-center justify-between p-2 border-b last:border-b-0">
-                                    <span className="font-medium">{menuItem.label}</span>
-                                    <div className="flex gap-1">
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => moveMenuItem(index, 'up')} disabled={index === 0}>
-                                            <ArrowUp className="h-4 w-4" />
-                                        </Button>
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => moveMenuItem(index, 'down')} disabled={index === menuOrder.length - 1}>
-                                            <ArrowDown className="h-4 w-4" />
-                                        </Button>
-                                        <Button type="button" variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveMenu(item.id)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                              <div key={item.id}>
+                                <div className="flex items-center justify-between p-2 border-b">
+                                  <div className="flex items-center gap-4">
+                                    <Switch
+                                      checked={!item.disabled}
+                                      onCheckedChange={(checked) => handleMenuConfigChange(item.id, 'disabled', !checked)}
+                                      aria-label={`Enable/disable ${menuItem.label} menu`}
+                                      disabled={item.id === 'dashboard'}
+                                    />
+                                    <span className={cn("font-medium", item.disabled && "text-muted-foreground line-through")}>{menuItem.label}</span>
+                                  </div>
+                                  <div className="flex gap-1">
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => moveMenuItem(index, 'up')} disabled={index === 0}>
+                                      <ArrowUp className="h-4 w-4" />
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => moveMenuItem(index, 'down')} disabled={index === menuOrder.length - 1}>
+                                      <ArrowDown className="h-4 w-4" />
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveMenu(item.id)}>
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
                                 </div>
+                                {item.disabled && (
+                                  <div className="p-4 bg-muted/50 space-y-4">
+                                      <div className="space-y-2">
+                                          <Label htmlFor={`reason-${item.id}`} className="text-xs">Alasan Nonaktif</Label>
+                                          <Input id={`reason-${item.id}`} value={item.disabledReason || ''} onChange={(e) => handleMenuConfigChange(item.id, 'disabledReason', e.target.value)} placeholder="Contoh: Fitur sedang dalam perbaikan"/>
+                                      </div>
+                                       <div className="space-y-2">
+                                          <Label htmlFor={`image-${item.id}`} className="text-xs">URL Gambar (Opsional)</Label>
+                                          <Input id={`image-${item.id}`} value={item.disabledImage || ''} onChange={(e) => handleMenuConfigChange(item.id, 'disabledImage', e.target.value)} placeholder="https://example.com/image.png"/>
+                                      </div>
+                                  </div>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
@@ -571,7 +592,7 @@ export default function SettingsPage() {
                         <div className="flex justify-end">
                             <Button type="button" onClick={handleSaveMenuOrder} disabled={savingMenu}>
                                 {savingMenu && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Simpan Urutan Menu
+                                Simpan Urutan & Status Menu
                             </Button>
                         </div>
                     </CardContent>

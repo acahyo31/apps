@@ -215,14 +215,23 @@ export default function DashboardClientLayout({
 
   const orderedNavItems = useMemo(() => {
     const menuOrder = settings.menuOrder && settings.menuOrder.length > 0 ? settings.menuOrder : staticMenuOrder;
-    return menuOrder.map(orderItem => allNavItemsMap.get(orderItem.id)).filter(Boolean);
+    return menuOrder
+      .map(orderItem => {
+        const menuItem = allNavItemsMap.get(orderItem.id);
+        if (!menuItem) return null;
+        return { ...menuItem, ...orderItem }; // Combine static data with saved settings
+      })
+      .filter(Boolean);
   }, [allNavItemsMap, settings.menuOrder]);
   
   const navItems = useMemo(() => {
     if (!role) return [];
 
+    // Filter out disabled menus first, except for the dashboard
+    const enabledItems = orderedNavItems.filter(item => item.id === 'dashboard' || !item.disabled);
+
     if (role.name.toLowerCase() === 'administrator') {
-      return orderedNavItems;
+      return enabledItems;
     }
 
     const accessibleMenus = new Set(role.accessibleMenus || []);
@@ -256,7 +265,7 @@ export default function DashboardClientLayout({
     }
 
 
-    return orderedNavItems.filter(item => accessibleMenus.has(item.id));
+    return enabledItems.filter(item => accessibleMenus.has(item.id));
   }, [orderedNavItems, role, user.reviewerRole]);
 
 
