@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -6,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Printer, Download, Loader2 } from 'lucide-react';
 import Payslip from '@/components/payslip';
 import type { EmployeeWithPosition, AppSettings, Position, AttendanceRecord } from '@/lib/types';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 export interface PayslipOptions {
   showEmployeeInfo?: boolean;
@@ -57,40 +56,9 @@ export default function PayslipViewer({
   };
 
   const handleDownload = async () => {
+    // This functionality is temporarily disabled as it depends on jspdf and html2canvas, which were removed.
     setIsDownloading(true);
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
-    
-    for (let i = 0; i < payslips.length; i++) {
-        const payslipElement = payslipRefs.current[i];
-        if (payslipElement) {
-            const canvas = await html2canvas(payslipElement, { scale: 2 });
-            const imgData = canvas.toDataURL('image/png');
-            
-            const imgWidth = pdfWidth;
-            const imgHeight = (canvas.height * imgWidth) / canvas.width;
-            
-            let heightLeft = imgHeight;
-            let position = 0;
-
-            if (i > 0) {
-                pdf.addPage();
-            }
-            
-            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-            heightLeft -= pdfHeight;
-
-            while (heightLeft >= 0) {
-              position = heightLeft - imgHeight;
-              pdf.addPage();
-              pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-              heightLeft -= pdfHeight;
-            }
-        }
-    }
-    
-    pdf.save(`payslips-${payslips[0]?.period || 'collective'}.pdf`);
+    alert("Fungsi unduh PDF sedang dalam perbaikan.");
     setIsDownloading(false);
   };
 
@@ -107,7 +75,7 @@ export default function PayslipViewer({
                 {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
                 {payslips.length > 1 ? 'Cetak Semua' : 'Cetak'}
             </Button>
-            <Button onClick={handleDownload} disabled={isPrinting || isDownloading}>
+            <Button onClick={handleDownload} disabled={true}>
                 {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                 {payslips.length > 1 ? 'Unduh Semua (PDF)' : 'Unduh PDF'}
             </Button>
