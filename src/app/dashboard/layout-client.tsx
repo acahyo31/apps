@@ -59,7 +59,8 @@ import {
   UserSquare2,
   FileClock,
   ClipboardEdit,
-  Grid3x3
+  Grid3x3,
+  Clock
 } from "lucide-react";
 import type { AppSettings, User, Role, MenuOrderItem } from "@/lib/types";
 import { logout } from "@/actions/auth";
@@ -80,6 +81,7 @@ const allNavItemsList = (lang: 'id' | 'en') => [
   { id: 'employee-register', href: "/dashboard/employees/register", icon: UserPlus, label: "Registrasi Karyawan" },
   { id: 'employee-review', href: "/dashboard/employees/review", icon: UserCheckIcon, label: "Tinjau Registrasi" },
   { id: 'leave-schedule', href: "/dashboard/leave-schedule", icon: CalendarCheck, label: lang === 'id' ? "Jadwal Cuti" : "Leave Schedule" },
+  { id: 'shift-management', href: "/dashboard/shift-management", icon: Clock, label: "Kelola Shift" },
   { id: 'separations', href: "/dashboard/separations", icon: UserMinus, label: "Proses Resign/PHK" },
   { id: 'separations-review', href: "/dashboard/separations/review", icon: UserSearch, label: "Tinjau PHK" },
   { id: 'bpjs-id-simper', href: "/dashboard/bpjs-id-simper", icon: Database, label: "BPJS, ID & SIMPER" },
@@ -147,6 +149,7 @@ const staticMenuOrder: MenuOrderItem[] = [
     { id: 'employee-register' },
     { id: 'employee-review' },
     { id: 'leave-schedule' },
+    { id: 'shift-management' },
     { id: 'separations' },
     { id: 'separations-review' },
     { id: 'bpjs-id-simper' },
@@ -266,6 +269,9 @@ export default function DashboardClientLayout({
         }
         if (user.reviewerRole === 'Direksi') {
             accessibleMenus.add('management-portal');
+        }
+        if (role.name === 'Admin Proyek') {
+            accessibleMenus.add('shift-management');
         }
     }
 
