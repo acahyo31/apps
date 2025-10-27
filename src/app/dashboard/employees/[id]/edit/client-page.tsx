@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo, useTransition } from 'react';
@@ -561,8 +562,8 @@ export default function EditEmployeePageClient({ employee, departments, position
               )}
 
               <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-8">
-                <FileInput id="ktpPhoto" label="Foto KTP" preview={ktpPreview} onChange={(e) => handleFileChange(e, setKtpPreview)} />
-                <FileInput id="simPhoto" label="Foto SIM" preview={simPreview} onChange={(e) => handleFileChange(e, setSimPreview)} />
+                <FileInput id="ktpPhoto" label="Foto ID Card" preview={ktpPreview} onChange={(e) => handleFileChange(e, setKtpPreview)} />
+                <FileInput id="simPhoto" label="Foto SIMPER" preview={simPreview} onChange={(e) => handleFileChange(e, setSimPreview)} />
                 <FileInput id="sioPhoto" label="Foto SIO" preview={sioPreview} onChange={(e) => handleFileChange(e, setSioPreview)} />
               </div>
 
