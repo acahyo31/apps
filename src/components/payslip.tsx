@@ -83,6 +83,9 @@ export default function Payslip({
            const overtimeForPos = data.overtimeHours || '...';
           return lang === 'id' ? `Lembur - ${positionName}` : `Overtime - ${positionName}`;
       }
+      if (key.startsWith('other_')) {
+        return key.replace('other_', ''); // Display the description from the key
+      }
 
 
       const labels = lang === 'id' ? labelsId : labelsEn;

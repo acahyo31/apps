@@ -186,6 +186,13 @@ export default function MyPayslipClientPage({
     if (attendanceRecord?.potonganDenda) {
         deductions.potonganDenda = attendanceRecord.potonganDenda;
     }
+     if (attendanceRecord?.otherDeductions) {
+      attendanceRecord.otherDeductions.forEach((ded, index) => {
+          if (ded.description && ded.amount > 0) {
+              deductions[`other_${ded.description}`] = ded.amount;
+          }
+      });
+    }
     
     const totalKoperasiSpending = koperasiOrders.reduce((sum, order) => sum + order.totalPrice, 0);
     if (totalKoperasiSpending > 0) {
