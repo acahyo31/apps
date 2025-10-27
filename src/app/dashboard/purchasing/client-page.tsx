@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -48,7 +47,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import * as XLSX from 'xlsx';
 import { useUser } from '@/contexts/user-context';
 
 
@@ -184,39 +182,7 @@ export default function PurchasingClientPage({
   };
 
   const handleExport = () => {
-    const dataToExport = filteredRequests.map(req => ({
-      'ID Pengajuan': req.id,
-      'Tanggal': format(new Date(req.requestDate), 'yyyy-MM-dd'),
-      'Proyek': req.projectName,
-      'Pemohon': req.requesterName,
-      'Status': req.status,
-      'Nominal Diajukan': req.proposedAmount,
-      'Barang': req.items.map(item => `${item.name} (${item.quantity})`).join(', '),
-      'Alasan Penolakan': req.rejectionReason,
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Pengajuan Barang');
-    
-    // Set column widths
-    worksheet['!cols'] = [
-        { wch: 22 }, // ID
-        { wch: 12 }, // Tanggal
-        { wch: 25 }, // Proyek
-        { wch: 20 }, // Pemohon
-        { wch: 25 }, // Status
-        { wch: 20 }, // Nominal
-        { wch: 50 }, // Barang
-        { wch: 30 }, // Alasan Penolakan
-    ];
-
-    XLSX.writeFile(workbook, `pengajuan_barang_${new Date().toISOString().slice(0, 10)}.xlsx`);
-
-    toast({
-      title: 'Ekspor Berhasil!',
-      description: 'Data pengajuan barang telah diekspor ke file Excel.',
-    });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
   if (!user) {
@@ -256,7 +222,7 @@ export default function PurchasingClientPage({
                         <SelectItem value="Rejected">Rejected</SelectItem>
                     </SelectContent>
                 </Select>
-                <Button variant="outline" onClick={handleExport}>
+                <Button variant="outline" onClick={handleExport} disabled={true}>
                     <Download className="mr-2 h-4 w-4" />
                     Ekspor Excel
                 </Button>

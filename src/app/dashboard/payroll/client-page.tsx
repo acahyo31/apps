@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -27,7 +28,6 @@ import {
 import { Download, Loader2, Save, Calendar as CalendarIcon } from 'lucide-react';
 import type { EmployeeWithDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import * as XLSX from 'xlsx';
 import { savePayrollHistoryBatch } from '@/actions/payroll';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -63,28 +63,7 @@ export default function PayrollClientPage({ employees, period }: { employees: Em
   }, [employees, bankFilter]);
 
   const handleExport = () => {
-    const dataToExport = filteredEmployees.map(emp => ({
-        'Nama Karyawan': emp.name,
-        'Nomor Rekening': emp.accountNumber,
-        'Bank': emp.bankName,
-        'Gaji Bersih': emp.netSalary,
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Payroll");
-    // Set column widths
-    worksheet['!cols'] = [
-        { wch: 25 }, // Nama Karyawan
-        { wch: 20 }, // Nomor Rekening
-        { wch: 20 }, // Bank
-        { wch: 20 }, // Gaji Bersih
-    ];
-    XLSX.writeFile(workbook, `payroll_summary_${bankFilter}.xlsx`);
-    toast({
-      title: 'Success!',
-      description: 'Payroll data has been exported.',
-    });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
   const handleVerifyAndSave = () => {
@@ -144,7 +123,7 @@ export default function PayrollClientPage({ employees, period }: { employees: Em
                         ))}
                     </SelectContent>
                 </Select>
-                 <Button variant="outline" onClick={handleExport}>
+                 <Button variant="outline" onClick={handleExport} disabled={true}>
                     <Download className="mr-2 h-4 w-4" />
                     Export
                 </Button>

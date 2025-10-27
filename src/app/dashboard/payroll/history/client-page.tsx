@@ -23,7 +23,6 @@ import { Input } from '@/components/ui/input';
 import { Loader2, Download } from 'lucide-react';
 import type { PayrollRecord } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import * as XLSX from 'xlsx';
 import { getPayrollHistoryByPeriod } from '@/actions/payroll';
 import { Label } from '@/components/ui/label';
 
@@ -55,27 +54,7 @@ export default function PayrollHistoryClientPage({ initialHistory }: { initialHi
   }
 
   const handleExport = () => {
-    const dataToExport = history.map(rec => ({
-        'Periode': rec.period,
-        'Tanggal Dibuat': format(parseISO(rec.generationDate as string), 'PPP'),
-        'ID Karyawan': rec.employeeId,
-        'Nama Karyawan': rec.employeeName,
-        'Total Pendapatan': rec.totalEarnings,
-        'Total Potongan': rec.totalDeductions,
-        'Gaji Bersih': rec.netSalary,
-        'Nama Bank': rec.bankName,
-        'Nomor Rekening': rec.accountNumber,
-        'Keterangan': rec.keterangan,
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, `Payroll History ${period}`);
-    XLSX.writeFile(workbook, `payroll_history_${period}.xlsx`);
-    toast({
-      title: 'Success!',
-      description: 'Payroll history data has been exported.',
-    });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
   const totalNetSalary = useMemo(() => {
@@ -113,7 +92,7 @@ export default function PayrollHistoryClientPage({ initialHistory }: { initialHi
                         disabled={isFetching}
                     />
                  </div>
-                 <Button variant="outline" onClick={handleExport} disabled={history.length === 0}>
+                 <Button variant="outline" onClick={handleExport} disabled={true}>
                     <Download className="mr-2 h-4 w-4" />
                     Ekspor
                 </Button>

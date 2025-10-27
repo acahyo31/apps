@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useTransition } from 'react';
@@ -17,7 +16,6 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Search, Upload, Download, Loader2, ArrowLeft, Trash2 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { createEmployee, deleteEmployees } from '@/actions/employees';
@@ -119,20 +117,7 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
   }, [searchTerm, departmentFilter, statusFilter]);
 
   const handleExport = () => {
-    // Remove image data before exporting to prevent errors with long base64 strings
-    const employeesForExport = filteredEmployees.map(emp => {
-      const { avatar, ktpPhoto, simPhoto, sioPhoto, ...rest } = emp;
-      return rest;
-    });
-
-    const worksheet = XLSX.utils.json_to_sheet(employeesForExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Employees");
-    XLSX.writeFile(workbook, "EmployeeData.xlsx");
-     toast({
-      title: 'Success!',
-      description: 'Employee data has been exported.',
-    });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
   const handleImportClick = () => {
@@ -140,62 +125,7 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    startTransition(async () => {
-      try {
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-          try {
-            const data = new Uint8Array(e.target?.result as ArrayBuffer);
-            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-            const sheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[sheetName];
-            const json = XLSX.utils.sheet_to_json(worksheet) as any[];
-
-            if (!user) throw new Error('User session not found.');
-
-            for (const row of json) {
-                // Convert date objects to strings before sending to server action
-                const processedRow = { ...row };
-                const dateFields: (keyof Employee)[] = ['dateOfBirth', 'messEntryDate', 'contractStartDate', 'contractEndDate'];
-                dateFields.forEach(field => {
-                    if (processedRow[field] instanceof Date) {
-                        processedRow[field] = (processedRow[field] as Date).toISOString();
-                    }
-                });
-
-                await createEmployee(processedRow as Partial<Employee>, user.id, user.name, user.role);
-            }
-            
-            toast({
-                title: 'Import Successful',
-                description: `${json.length} employee records have been imported.`,
-            });
-            router.refresh(); // Refresh the page to show new employees
-
-          } catch (readError) {
-             toast({
-                variant: 'destructive',
-                title: 'File Read Error',
-                description: 'Failed to read or process the Excel file.',
-            });
-          } finally {
-             if(fileInputRef.current) {
-                fileInputRef.current.value = '';
-            }
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Import Error',
-            description: 'An unexpected error occurred during file processing.',
-        });
-      }
-    });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas impor sedang dalam pengembangan.' });
   };
 
   if (!user) {
@@ -260,15 +190,15 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
                 onChange={handleFileChange}
                 className="hidden"
                 accept=".xlsx, .xls"
-                disabled={isPending}
+                disabled={true}
             />
              {canAddFullEmployee && (
-                <Button variant="outline" onClick={handleImportClick} disabled={isPending}>
+                <Button variant="outline" onClick={handleImportClick} disabled={true}>
                     {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
                     Import
                 </Button>
             )}
-            <Button variant="outline" onClick={handleExport}>
+            <Button variant="outline" onClick={handleExport} disabled={true}>
                 <Download className="mr-2 h-4 w-4" />
                 Export
             </Button>
@@ -318,7 +248,7 @@ export default function EmployeeDirectoryClientPage({ initialEmployees }: { init
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteSelected()} disabled={isPending}>
+                        <AlertDialogAction onClick={handleDeleteSelected} disabled={isPending}>
                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Lanjutkan
                         </AlertDialogAction>

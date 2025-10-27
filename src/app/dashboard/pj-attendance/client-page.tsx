@@ -27,7 +27,6 @@ import type { PjAttendance } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 
 export default function PjAttendanceClientPage({ initialRecords }: { initialRecords: PjAttendance[] }) {
@@ -53,32 +52,7 @@ export default function PjAttendanceClientPage({ initialRecords }: { initialReco
   }, [records, pjFilter, dateRange]);
 
   const handleExport = () => {
-    const dataToExport = filteredRecords.map(rec => ({
-      'Tanggal': format(new Date(rec.timestamp as any), 'yyyy-MM-dd'),
-      'Jam': format(new Date(rec.timestamp as any), 'HH:mm:ss'),
-      'Nama PJ': rec.pjName,
-      'Tipe': rec.type,
-      'Lokasi': `${rec.latitude}, ${rec.longitude}`,
-      'URL Foto': rec.photoUrl,
-      'Keterangan': rec.keterangan,
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Absensi PJ');
-
-    worksheet['!cols'] = [
-      { wch: 12 }, // Tanggal
-      { wch: 10 }, // Jam
-      { wch: 25 }, // Nama
-      { wch: 10 }, // Tipe
-      { wch: 25 }, // Lokasi
-      { wch: 50 }, // URL Foto
-      { wch: 40 }, // Keterangan
-    ];
-
-    XLSX.writeFile(workbook, 'rekap_absensi_pj.xlsx');
-    toast({ title: 'Sukses!', description: 'Data absensi telah diekspor ke file Excel.' });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
   
   const getTypeVariant = (type: string) => {
@@ -139,7 +113,7 @@ export default function PjAttendanceClientPage({ initialRecords }: { initialReco
                 />
               </PopoverContent>
             </Popover>
-            <Button onClick={handleExport} disabled={filteredRecords.length === 0}>
+            <Button onClick={handleExport} disabled={true}>
               <Download className="mr-2 h-4 w-4" />
               Ekspor
             </Button>

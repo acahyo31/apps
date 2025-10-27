@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useTransition, useEffect } from 'react';
@@ -37,7 +36,6 @@ import type { ViolationRecord, Employee, Site } from '@/lib/types';
 import { deleteViolationRecord } from '@/actions/violations';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
-import * as XLSX from 'xlsx';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
@@ -94,21 +92,7 @@ export default function ViolationsClientPage({
   };
 
   const handleExport = () => {
-    const dataToExport = filteredRecords.map(rec => ({
-      'Tanggal': format(new Date(rec.date), 'yyyy-MM-dd'),
-      'Nama Karyawan': rec.employeeName,
-      'Jabatan': rec.employeePosition,
-      'Lokasi Proyek': rec.siteLocation,
-      'Status Pelanggaran': rec.status,
-      'Deskripsi': rec.description,
-      'URL File': rec.fileUrl,
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Catatan Pelanggaran');
-    XLSX.writeFile(workbook, 'rekap_pelanggaran_karyawan.xlsx');
-    toast({ title: 'Sukses!', description: 'Data telah diekspor ke file Excel.' });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
   return (
@@ -135,7 +119,7 @@ export default function ViolationsClientPage({
                     {sites.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                 </SelectContent>
             </Select>
-            <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Ekspor</Button>
+            <Button variant="outline" onClick={handleExport} disabled={true}><Download className="mr-2 h-4 w-4"/>Ekspor</Button>
             <Button asChild><Link href="/dashboard/violations/new"><PlusCircle className="mr-2 h-4 w-4" /> Tambah Catatan</Link></Button>
           </div>
         </div>

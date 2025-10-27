@@ -27,7 +27,6 @@ import type { ActivityLog } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -60,34 +59,7 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
   }, [logs, userFilter, dateRange]);
 
   const handleExport = () => {
-    const dataToExport = filteredLogs.map(log => ({
-      'Tanggal': format(new Date(log.timestamp as any), 'yyyy-MM-dd HH:mm:ss'),
-      'Pengguna': log.userName,
-      'Peran': log.userRole,
-      'Aksi': log.action,
-      'Deskripsi': log.description,
-      'Alamat IP': log.ipAddress,
-      'User Agent': log.userAgent,
-      'Lokasi': log.location ? `${log.location.latitude}, ${log.location.longitude}` : 'N/A'
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Log Aktivitas');
-
-    worksheet['!cols'] = [
-      { wch: 20 }, // Tanggal
-      { wch: 20 }, // Pengguna
-      { wch: 15 }, // Peran
-      { wch: 20 }, // Aksi
-      { wch: 50 }, // Deskripsi
-      { wch: 20 }, // IP
-      { wch: 40 }, // User Agent
-      { wch: 25 }, // Lokasi
-    ];
-
-    XLSX.writeFile(workbook, 'rekap_aktivitas_pengguna.xlsx');
-    toast({ title: 'Sukses!', description: 'Data log aktivitas telah diekspor ke file Excel.' });
+    toast({ title: 'Fitur Segera Datang', description: 'Fungsionalitas ekspor sedang dalam pengembangan.' });
   };
 
 
@@ -138,7 +110,7 @@ export default function ActivityLogClientPage({ initialLogs }: { initialLogs: Ac
                 />
               </PopoverContent>
             </Popover>
-            <Button onClick={handleExport} disabled={filteredLogs.length === 0}>
+            <Button onClick={handleExport} disabled={true}>
               <Download className="mr-2 h-4 w-4" />
               Ekspor
             </Button>
