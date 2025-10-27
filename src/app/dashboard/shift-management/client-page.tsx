@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Employee } from '@/lib/types';
+import type { Employee, Site, Position } from '@/lib/types';
 import { updateEmployee } from '@/actions/employees';
 import { useUser } from '@/contexts/user-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -35,8 +36,12 @@ import { Input } from '@/components/ui/input';
 
 export default function ShiftManagementClientPage({
   initialEmployees,
+  sites,
+  positions,
 }: {
   initialEmployees: Employee[];
+  sites: Site[];
+  positions: Position[];
 }) {
   const [employees, setEmployees] = useState(initialEmployees);
   const [isSaving, startSaving] = useTransition();
@@ -44,13 +49,27 @@ export default function ShiftManagementClientPage({
   const user = useUser();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [siteFilter, setSiteFilter] = useState('all');
+  const [positionFilter, setPositionFilter] = useState('all');
   const [dirtyShifts, setDirtyShifts] = useState<Record<string, string>>({});
 
+  const positionsForFilter = useMemo(() => {
+    if (siteFilter === 'all') return [];
+    const site = sites.find(s => s.id === siteFilter);
+    if (!site) return [];
+    return positions.filter(p => !p.projectName || p.projectName === site.name);
+  }, [positions, siteFilter, sites]);
+
+
   const filteredEmployees = useMemo(() => {
-    return employees.filter((emp) =>
-      emp.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [employees, searchTerm]);
+    return employees.filter((emp) => {
+      const site = sites.find(s => s.id === siteFilter);
+      const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSite = siteFilter === 'all' || emp.siteLocation === site?.name;
+      const matchesPosition = positionFilter === 'all' || emp.positions?.includes(positionFilter);
+      return matchesSearch && matchesSite && matchesPosition;
+    });
+  }, [employees, searchTerm, siteFilter, positionFilter, sites]);
 
   const handleShiftChange = (employeeId: string, newShift: string) => {
     setEmployees((prev) =>
@@ -100,12 +119,32 @@ export default function ShiftManagementClientPage({
               Ubah jadwal shift untuk karyawan di proyek Anda.
             </CardDescription>
           </div>
-          <Input
-            placeholder="Cari nama karyawan..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="max-w-sm"
-          />
+          <div className="flex flex-col md:flex-row gap-2">
+            <Input
+              placeholder="Cari nama karyawan..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="max-w-sm"
+            />
+            <Select value={siteFilter} onValueChange={(value) => { setSiteFilter(value); setPositionFilter('all'); }}>
+              <SelectTrigger className="w-full md:w-[200px]">
+                <SelectValue placeholder="Filter Proyek" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Proyek</SelectItem>
+                {sites.map(site => <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={positionFilter} onValueChange={setPositionFilter} disabled={siteFilter === 'all'}>
+              <SelectTrigger className="w-full md:w-[200px]">
+                <SelectValue placeholder={siteFilter === 'all' ? "Pilih Proyek Dulu" : "Semua Jabatan"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Jabatan</SelectItem>
+                 {positionsForFilter.map(pos => <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
