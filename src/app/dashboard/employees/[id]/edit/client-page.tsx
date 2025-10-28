@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, addMonths, differenceInMonths, parseISO } from 'date-fns';
-import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon, X } from 'lucide-react';
+import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon, X, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -71,12 +71,12 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [loading, setLoading] = useState(false);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   
-  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(parseDate(employee.dateOfBirth));
-  const [messEntryDate, setMessEntryDate] = useState<Date | undefined>(parseDate(employee.messEntryDate));
-  const [contractStartDate, setContractStartDate] = useState<Date | undefined>(parseDate(employee.contractStartDate));
-  const [contractEndDate, setContractEndDate] = useState<Date | undefined>(parseDate(employee.contractEndDate));
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>();
+  const [messEntryDate, setMessEntryDate] = useState<Date | undefined>();
+  const [contractStartDate, setContractStartDate] = useState<Date | undefined>();
+  const [contractEndDate, setContractEndDate] = useState<Date | undefined>();
   const [contractDurationMonths, setContractDurationMonths] = useState<number | undefined>();
-  const [employeeName, setEmployeeName] = useState(employee.name || '');
+  const [employeeName, setEmployeeName] = useState('');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
   const [reportsTo, setReportsTo] = useState(employee.reportsTo);
   
@@ -90,21 +90,10 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [canGeneratePayslip, setCanGeneratePayslip] = useState(employee.canGeneratePayslip ?? true);
   const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>(employee.accountType);
 
-  const initialSiteId = useMemo(() => sites.find(s => s.name === employee.siteLocation)?.id || '', [sites, employee.siteLocation]);
-  const initialPositions = useMemo(() => {
-    return (employee.positions || [])
-      .map(posName => {
-        const pos = positions.find(p => p.name === posName);
-        return pos ? { id: pos.id, name: pos.name } : null;
-      })
-      .filter((p): p is SelectedPosition => p !== null);
-  }, [employee.positions, positions]);
-
-  const [siteId, setSiteId] = useState<string>(initialSiteId);
-  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>(initialPositions);
+  const [siteId, setSiteId] = useState<string>('');
+  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>([]);
   const [positionToAdd, setPositionToAdd] = useState('');
 
-  
   useEffect(() => {
     const fetchUsers = async () => {
         const usersData = await getUsers();
@@ -112,19 +101,52 @@ export default function EditEmployeePageClient({ employee, departments, position
     };
     fetchUsers();
 
-    // Dates initialization that depends on other state changes
-    const csd = parseDate(employee.contractStartDate);
-    const ced = parseDate(employee.contractEndDate);
-    if (csd && ced) {
-        const duration = differenceInMonths(ced, csd);
-        setContractDurationMonths(duration);
-    } else {
-        setContractDurationMonths(employee.contractDurationMonths);
-    }
+    // Single initialization effect
+    if (employee) {
+        setEmployeeName(employee.name || '');
+        setAccountHolderName(employee.accountHolderName);
+        setReportsTo(employee.reportsTo);
+        setPhotoPreview(employee.avatar || null);
+        setKtpPreview(employee.ktpPhoto || null);
+        setSimPreview(employee.simPhoto || null);
+        setSioPreview(employee.sioPhoto || null);
+        setKkPreview(employee.kartuKeluargaPhoto || null);
+        setBankBookPreview(employee.bankBookPhoto || null);
+        setBpjsStatus(employee.bpjsStatus);
+        setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
+        setAccountType(employee.accountType);
 
-  }, [employee]);
-  
-  
+        // Dates
+        setDateOfBirth(parseDate(employee.dateOfBirth));
+        setMessEntryDate(parseDate(employee.messEntryDate));
+        const csd = parseDate(employee.contractStartDate);
+        const ced = parseDate(employee.contractEndDate);
+        setContractStartDate(csd);
+        setContractEndDate(ced);
+
+        if (csd && ced) {
+            const duration = differenceInMonths(ced, csd);
+            setContractDurationMonths(duration > 0 ? duration : undefined);
+        } else {
+            setContractDurationMonths(employee.contractDurationMonths);
+        }
+        
+        // Site and Positions
+        const initialSite = sites.find(s => s.name === employee.siteLocation);
+        if (initialSite) {
+          setSiteId(initialSite.id);
+        }
+        
+        const initialPos = (employee.positions || [])
+          .map(posName => {
+            const pos = positions.find(p => p.name === posName);
+            return pos ? { id: pos.id, name: pos.name } : null;
+          })
+          .filter((p): p is SelectedPosition => p !== null);
+        setSelectedPositions(initialPos);
+    }
+  }, [employee, sites, positions]);
+
   const filteredPositions = useMemo(() => {
     const selectedSite = sites.find(s => s.id === siteId);
     if (!selectedSite) return positions.filter(p => !p.projectName); 
@@ -643,6 +665,11 @@ export default function EditEmployeePageClient({ employee, departments, position
                     <SelectItem value="Shift B">Shift B</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                  <Label htmlFor="vehicleUnitNumber">Nomor Unit Kendaraan</Label>
+                  <Input id="vehicleUnitNumber" name="vehicleUnitNumber" placeholder="e.g., DT-01" defaultValue={employee.vehicleUnitNumber ?? ''} />
               </div>
 
               <div className="space-y-2">

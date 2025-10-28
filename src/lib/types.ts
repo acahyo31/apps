@@ -56,6 +56,7 @@ export type Employee = {
   position?: string;
   positions?: string[]; 
   shift?: 'Regular' | 'Shift A' | 'Shift B';
+  vehicleUnitNumber?: string;
   siteLocation?: string;
   password?: string;
   onLeave?: boolean;
