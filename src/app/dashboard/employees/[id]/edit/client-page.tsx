@@ -104,31 +104,13 @@ export default function EditEmployeePageClient({ employee, departments, position
     fetchUsers();
 
     // --- Consolidated Initial Data Setup ---
-    
-    // Set dates
+    // Dates
     setDateOfBirth(parseDate(employee.dateOfBirth));
     setMessEntryDate(parseDate(employee.messEntryDate));
     const csd = parseDate(employee.contractStartDate);
     const ced = parseDate(employee.contractEndDate);
     setContractStartDate(csd);
-    
-    // Set site
-    const initialSite = sites.find(s => s.name === employee.siteLocation);
-    if (initialSite) {
-        setSiteId(initialSite.id);
-    }
 
-    // Set positions
-    setSelectedPositions(
-        (employee.positions || [])
-            .map(posName => {
-                const pos = positions.find(p => p.name === posName);
-                return pos ? { id: pos.id, name: pos.name } : null;
-            })
-            .filter((p): p is SelectedPosition => p !== null)
-    );
-    
-    // Calculate contract duration
     if (csd && ced) {
         const duration = differenceInMonths(ced, csd);
         setContractDurationMonths(duration);
@@ -138,9 +120,25 @@ export default function EditEmployeePageClient({ employee, departments, position
         setContractDurationMonths(employee.contractDurationMonths);
     }
     
-    // Set other fields
+    // Other fields
     setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
     setAccountType(employee.accountType);
+
+    // Site and Positions
+    const initialSite = sites.find(s => s.name === employee.siteLocation);
+    if (initialSite) {
+        setSiteId(initialSite.id);
+    }
+
+    if (employee.positions && employee.positions.length > 0) {
+        const initialSelectedPositions = employee.positions
+            .map(posName => {
+                const pos = positions.find(p => p.name === posName);
+                return pos ? { id: pos.id, name: pos.name } : null;
+            })
+            .filter((p): p is SelectedPosition => p !== null);
+        setSelectedPositions(initialSelectedPositions);
+    }
 
   }, [employee, positions, sites]);
   
@@ -781,4 +779,3 @@ export default function EditEmployeePageClient({ employee, departments, position
     </div>
   );
 }
-
