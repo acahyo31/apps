@@ -5,7 +5,7 @@
 import { useState, useEffect, useMemo, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { format, addMonths, differenceInMonths } from 'date-fns';
+import { format, addMonths, differenceInMonths, parseISO } from 'date-fns';
 import { ArrowLeft, Calendar as CalendarIcon, Upload, Loader2, PlusCircle, Trash2, Users, ChevronsUpDown, Check, User as UserIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -57,7 +57,10 @@ type SelectedPosition = {
 
 const parseDate = (date: string | Date | undefined): Date | undefined => {
   if (!date) return undefined;
-  if (typeof date === 'string') return new Date(date);
+  if (typeof date === 'string') {
+      const parsed = parseISO(date);
+      return isNaN(parsed.getTime()) ? undefined : parsed;
+  }
   return date;
 };
 
@@ -76,7 +79,6 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
   const [reportsTo, setReportsTo] = useState(employee.reportsTo);
-  const [siteId, setSiteId] = useState('');
   
   const [photoPreview, setPhotoPreview] = useState<string | null>(employee.avatar || null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(employee.ktpPhoto || null);
@@ -86,6 +88,9 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [bankBookPreview, setBankBookPreview] = useState<string | null>(employee.bankBookPhoto || null);
   const [bpjsStatus, setBpjsStatus] = useState<string | undefined>(employee.bpjsStatus);
   const [canGeneratePayslip, setCanGeneratePayslip] = useState(true);
+  
+  // State for Site and Position
+  const [siteId, setSiteId] = useState<string>('');
   const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>([]);
   const [positionToAdd, setPositionToAdd] = useState('');
   const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
@@ -98,17 +103,22 @@ export default function EditEmployeePageClient({ employee, departments, position
     };
     fetchUsers();
 
-    const dob = parseDate(employee.dateOfBirth);
-    const med = parseDate(employee.messEntryDate);
+    // --- Consolidated Initial Data Setup ---
+    
+    // Set dates
+    setDateOfBirth(parseDate(employee.dateOfBirth));
+    setMessEntryDate(parseDate(employee.messEntryDate));
     const csd = parseDate(employee.contractStartDate);
     const ced = parseDate(employee.contractEndDate);
+    setContractStartDate(csd);
     
+    // Set site
     const initialSite = sites.find(s => s.name === employee.siteLocation);
     if (initialSite) {
         setSiteId(initialSite.id);
     }
-    
-    // Set selected positions first, before filtering based on site
+
+    // Set positions
     setSelectedPositions(
         (employee.positions || [])
             .map(posName => {
@@ -117,11 +127,8 @@ export default function EditEmployeePageClient({ employee, departments, position
             })
             .filter((p): p is SelectedPosition => p !== null)
     );
-
-    setDateOfBirth(dob);
-    setMessEntryDate(med);
-    setContractStartDate(csd);
     
+    // Calculate contract duration
     if (csd && ced) {
         const duration = differenceInMonths(ced, csd);
         setContractDurationMonths(duration);
@@ -131,13 +138,16 @@ export default function EditEmployeePageClient({ employee, departments, position
         setContractDurationMonths(employee.contractDurationMonths);
     }
     
+    // Set other fields
     setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
     setAccountType(employee.accountType);
+
   }, [employee, positions, sites]);
+  
   
   const filteredPositions = useMemo(() => {
     const selectedSite = sites.find(s => s.id === siteId);
-    if (!selectedSite) return positions.filter(p => !p.projectName);
+    if (!selectedSite) return positions.filter(p => !p.projectName); // General positions if no site selected
 
     return positions.filter(p => !p.projectName || p.projectName === selectedSite.name);
   }, [positions, siteId, sites]);
@@ -148,9 +158,13 @@ export default function EditEmployeePageClient({ employee, departments, position
       const newEndDate = addMonths(contractStartDate, contractDurationMonths);
       setContractEndDate(newEndDate);
     } else {
-      setContractEndDate(undefined);
+      // If duration is cleared, clear the end date
+      if (contractDurationMonths === undefined || contractDurationMonths <= 0) {
+        setContractEndDate(undefined);
+      }
     }
   }, [contractStartDate, contractDurationMonths]);
+
 
   useEffect(() => {
     if (accountType === 'pribadi') {
@@ -158,13 +172,15 @@ export default function EditEmployeePageClient({ employee, departments, position
     }
   }, [accountType, employeeName]);
   
-  const handleSiteChange = (value: string) => {
-    setSiteId(value);
-    const siteName = sites.find(s => s.id === value)?.name || '';
+  const handleSiteChange = (newSiteId: string) => {
+    const selectedSite = sites.find(s => s.id === newSiteId);
+    const newSiteName = selectedSite?.name || '';
+    setSiteId(newSiteId);
     
+    // Validate existing selected positions against the new site
     setSelectedPositions(prev => prev.filter(pos => {
         const positionDetails = positions.find(p => p.name === pos.name);
-        return !positionDetails?.projectName || positionDetails.projectName === siteName;
+        return !positionDetails?.projectName || positionDetails.projectName === newSiteName;
     }));
     setPositionToAdd('');
   };
@@ -591,9 +607,9 @@ export default function EditEmployeePageClient({ employee, departments, position
               
                 <div className="space-y-2">
                 <Label htmlFor="siteLocation">Lokasi/Site</Label>
-                <Select name="siteLocation" value={siteId} onValueChange={handleSiteChange}>
+                <Select value={siteId} onValueChange={handleSiteChange}>
                   <SelectTrigger id="siteLocation-select">
-                    <SelectValue placeholder="Select site" />
+                    <SelectValue placeholder="Pilih Lokasi" />
                   </SelectTrigger>
                   <SelectContent>
                      {sites.map((site) => (
@@ -606,7 +622,7 @@ export default function EditEmployeePageClient({ employee, departments, position
               <div className="space-y-4 md:col-span-2">
                     <Label>Jabatan</Label>
                     <div className="flex items-center gap-2">
-                         <Select value={positionToAdd} onValueChange={setPositionToAdd}>
+                         <Select value={positionToAdd} onValueChange={setPositionToAdd} disabled={!siteId}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Pilih jabatan untuk ditambahkan" />
                             </SelectTrigger>
@@ -765,3 +781,4 @@ export default function EditEmployeePageClient({ employee, departments, position
     </div>
   );
 }
+
