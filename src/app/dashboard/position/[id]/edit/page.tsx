@@ -2,7 +2,7 @@
 
 import { notFound } from 'next/navigation';
 import { getPosition } from '@/actions/positions';
-import EditPositionPageClient from './client-page';
+import EditPositionPageClient from './client-page.tsx';
 import { UserProvider } from '@/contexts/user-context';
 import { getAdminSession } from '@/actions/auth';
 import { redirect } from 'next/navigation';
