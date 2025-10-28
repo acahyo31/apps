@@ -103,7 +103,6 @@ export default function EditEmployeePageClient({ employee, departments, position
     };
     fetchUsers();
 
-    // --- Consolidated Initial Data Setup ---
     // Dates
     setDateOfBirth(parseDate(employee.dateOfBirth));
     setMessEntryDate(parseDate(employee.messEntryDate));
@@ -124,7 +123,7 @@ export default function EditEmployeePageClient({ employee, departments, position
     setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
     setAccountType(employee.accountType);
 
-    // Site and Positions
+    // Site and Positions Initialization
     const initialSite = sites.find(s => s.name === employee.siteLocation);
     if (initialSite) {
         setSiteId(initialSite.id);
@@ -255,6 +254,7 @@ export default function EditEmployeePageClient({ employee, departments, position
 
     const employeeData: Partial<Employee> = {
         ...data,
+        name: employeeName,
         reportsTo: reportsTo,
         dateOfBirth: dateOfBirth,
         messEntryDate: messEntryDate,
@@ -367,7 +367,7 @@ export default function EditEmployeePageClient({ employee, departments, position
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="name">Nama Lengkap</Label>
-                <Input id="name" name="name" placeholder="e.g. John Doe" required defaultValue={employeeName} onChange={(e) => setEmployeeName(e.target.value)} />
+                <Input id="name" name="name" placeholder="e.g. John Doe" required value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="npwpNumber">Nomor NPWP (Opsional)</Label>
