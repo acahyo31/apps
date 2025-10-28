@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -24,7 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
-export default function EditUserClientPage({ user, roles, sites, positions }: { user: User, roles: Role[], sites: Site[], positions: Position[] }) {
+export default function EditUserClientPage({ user, roles, sites, positions: allPositions }: { user: User, roles: Role[], sites: Site[], positions: Position[] }) {
     const router = useRouter();
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
@@ -254,7 +253,7 @@ export default function EditUserClientPage({ user, roles, sites, positions }: { 
                                     <SelectValue placeholder="Pilih Jabatan" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {positions.map((pos) => (
+                                    {allPositions.map((pos) => (
                                         <SelectItem key={pos.id} value={pos.name}>{pos.name}</SelectItem>
                                     ))}
                                 </SelectContent>
