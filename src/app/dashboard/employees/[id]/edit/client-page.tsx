@@ -76,7 +76,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [contractStartDate, setContractStartDate] = useState<Date | undefined>();
   const [contractEndDate, setContractEndDate] = useState<Date | undefined>();
   const [contractDurationMonths, setContractDurationMonths] = useState<number | undefined>();
-  const [employeeName, setEmployeeName] = useState('');
+  const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
   const [reportsTo, setReportsTo] = useState(employee.reportsTo);
   
@@ -95,57 +95,67 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [positionToAdd, setPositionToAdd] = useState('');
 
   useEffect(() => {
-    const fetchUsers = async () => {
-        const usersData = await getUsers();
-        setAllUsers(usersData);
-    };
-    fetchUsers();
+    // This effect runs only once to initialize the form state from the employee prop.
+    // This is the core fix to prevent state from being reset on re-renders.
+    const initializeState = async () => {
+      // Fetch users for 'reportsTo' dropdown
+      const usersData = await getUsers();
+      setAllUsers(usersData);
 
-    // Single initialization effect
-    if (employee) {
-        setEmployeeName(employee.name || '');
-        setAccountHolderName(employee.accountHolderName);
-        setReportsTo(employee.reportsTo);
-        setPhotoPreview(employee.avatar || null);
-        setKtpPreview(employee.ktpPhoto || null);
-        setSimPreview(employee.simPhoto || null);
-        setSioPreview(employee.sioPhoto || null);
-        setKkPreview(employee.kartuKeluargaPhoto || null);
-        setBankBookPreview(employee.bankBookPhoto || null);
-        setBpjsStatus(employee.bpjsStatus);
-        setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
-        setAccountType(employee.accountType);
+      // Initialize all state from the employee object
+      setEmployeeName(employee.name || '');
+      setAccountHolderName(employee.accountHolderName);
+      setReportsTo(employee.reportsTo);
+      setPhotoPreview(employee.avatar || null);
+      setKtpPreview(employee.ktpPhoto || null);
+      setSimPreview(employee.simPhoto || null);
+      setSioPreview(employee.sioPhoto || null);
+      setKkPreview(employee.kartuKeluargaPhoto || null);
+      setBankBookPreview(employee.bankBookPhoto || null);
+      setBpjsStatus(employee.bpjsStatus);
+      setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
+      setAccountType(employee.accountType);
 
-        // Dates
-        setDateOfBirth(parseDate(employee.dateOfBirth));
-        setMessEntryDate(parseDate(employee.messEntryDate));
-        const csd = parseDate(employee.contractStartDate);
-        const ced = parseDate(employee.contractEndDate);
-        setContractStartDate(csd);
+      // Dates
+      const dob = parseDate(employee.dateOfBirth);
+      const med = parseDate(employee.messEntryDate);
+      const csd = parseDate(employee.contractStartDate);
+      const ced = parseDate(employee.contractEndDate);
+      setDateOfBirth(dob);
+      setMessEntryDate(med);
+      setContractStartDate(csd);
+
+      if (csd && ced) {
+        const duration = differenceInMonths(ced, csd);
+        setContractDurationMonths(duration > 0 ? duration : employee.contractDurationMonths);
         setContractEndDate(ced);
+      } else {
+        setContractDurationMonths(employee.contractDurationMonths);
+      }
 
-        if (csd && ced) {
-            const duration = differenceInMonths(ced, csd);
-            setContractDurationMonths(duration > 0 ? duration : undefined);
-        } else {
-            setContractDurationMonths(employee.contractDurationMonths);
-        }
-        
-        // Site and Positions
+      // **CRITICAL FIX**: Set siteId and selectedPositions correctly on initial load.
+      if (employee.siteLocation) {
         const initialSite = sites.find(s => s.name === employee.siteLocation);
         if (initialSite) {
           setSiteId(initialSite.id);
         }
-        
-        const initialPos = (employee.positions || [])
+      }
+
+      if (employee.positions && employee.positions.length > 0) {
+        const initialPositions = employee.positions
           .map(posName => {
             const pos = positions.find(p => p.name === posName);
             return pos ? { id: pos.id, name: pos.name } : null;
           })
           .filter((p): p is SelectedPosition => p !== null);
-        setSelectedPositions(initialPos);
-    }
-  }, [employee, sites, positions]);
+        setSelectedPositions(initialPositions);
+      }
+    };
+    
+    initializeState();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty dependency array ensures this runs only ONCE.
+
 
   const filteredPositions = useMemo(() => {
     const selectedSite = sites.find(s => s.id === siteId);
