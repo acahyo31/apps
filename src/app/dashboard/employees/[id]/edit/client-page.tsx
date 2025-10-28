@@ -71,10 +71,10 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [loading, setLoading] = useState(false);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   
-  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>();
-  const [messEntryDate, setMessEntryDate] = useState<Date | undefined>();
-  const [contractStartDate, setContractStartDate] = useState<Date | undefined>();
-  const [contractEndDate, setContractEndDate] = useState<Date | undefined>();
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(parseDate(employee.dateOfBirth));
+  const [messEntryDate, setMessEntryDate] = useState<Date | undefined>(parseDate(employee.messEntryDate));
+  const [contractStartDate, setContractStartDate] = useState<Date | undefined>(parseDate(employee.contractStartDate));
+  const [contractEndDate, setContractEndDate] = useState<Date | undefined>(parseDate(employee.contractEndDate));
   const [contractDurationMonths, setContractDurationMonths] = useState<number | undefined>();
   const [employeeName, setEmployeeName] = useState(employee.name || '');
   const [accountHolderName, setAccountHolderName] = useState(employee.accountHolderName);
@@ -87,13 +87,22 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [kkPreview, setKkPreview] = useState<string | null>(employee.kartuKeluargaPhoto || null);
   const [bankBookPreview, setBankBookPreview] = useState<string | null>(employee.bankBookPhoto || null);
   const [bpjsStatus, setBpjsStatus] = useState<string | undefined>(employee.bpjsStatus);
-  const [canGeneratePayslip, setCanGeneratePayslip] = useState(true);
-  
-  // State for Site and Position
-  const [siteId, setSiteId] = useState<string>('');
-  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>([]);
+  const [canGeneratePayslip, setCanGeneratePayslip] = useState(employee.canGeneratePayslip ?? true);
+  const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>(employee.accountType);
+
+  const initialSiteId = useMemo(() => sites.find(s => s.name === employee.siteLocation)?.id || '', [sites, employee.siteLocation]);
+  const initialPositions = useMemo(() => {
+    return (employee.positions || [])
+      .map(posName => {
+        const pos = positions.find(p => p.name === posName);
+        return pos ? { id: pos.id, name: pos.name } : null;
+      })
+      .filter((p): p is SelectedPosition => p !== null);
+  }, [employee.positions, positions]);
+
+  const [siteId, setSiteId] = useState<string>(initialSiteId);
+  const [selectedPositions, setSelectedPositions] = useState<SelectedPosition[]>(initialPositions);
   const [positionToAdd, setPositionToAdd] = useState('');
-  const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
 
   
   useEffect(() => {
@@ -103,48 +112,22 @@ export default function EditEmployeePageClient({ employee, departments, position
     };
     fetchUsers();
 
-    // Dates
-    setDateOfBirth(parseDate(employee.dateOfBirth));
-    setMessEntryDate(parseDate(employee.messEntryDate));
+    // Dates initialization that depends on other state changes
     const csd = parseDate(employee.contractStartDate);
     const ced = parseDate(employee.contractEndDate);
-    setContractStartDate(csd);
-
     if (csd && ced) {
         const duration = differenceInMonths(ced, csd);
         setContractDurationMonths(duration);
-        setContractEndDate(ced);
     } else {
-        setContractEndDate(undefined);
         setContractDurationMonths(employee.contractDurationMonths);
     }
-    
-    // Other fields
-    setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
-    setAccountType(employee.accountType);
 
-    // Site and Positions Initialization
-    const initialSite = sites.find(s => s.name === employee.siteLocation);
-    if (initialSite) {
-        setSiteId(initialSite.id);
-    }
-
-    if (employee.positions && employee.positions.length > 0) {
-        const initialSelectedPositions = employee.positions
-            .map(posName => {
-                const pos = positions.find(p => p.name === posName);
-                return pos ? { id: pos.id, name: pos.name } : null;
-            })
-            .filter((p): p is SelectedPosition => p !== null);
-        setSelectedPositions(initialSelectedPositions);
-    }
-
-  }, [employee, positions, sites]);
+  }, [employee]);
   
   
   const filteredPositions = useMemo(() => {
     const selectedSite = sites.find(s => s.id === siteId);
-    if (!selectedSite) return positions.filter(p => !p.projectName); // General positions if no site selected
+    if (!selectedSite) return positions.filter(p => !p.projectName); 
 
     return positions.filter(p => !p.projectName || p.projectName === selectedSite.name);
   }, [positions, siteId, sites]);
@@ -155,7 +138,6 @@ export default function EditEmployeePageClient({ employee, departments, position
       const newEndDate = addMonths(contractStartDate, contractDurationMonths);
       setContractEndDate(newEndDate);
     } else {
-      // If duration is cleared, clear the end date
       if (contractDurationMonths === undefined || contractDurationMonths <= 0) {
         setContractEndDate(undefined);
       }
