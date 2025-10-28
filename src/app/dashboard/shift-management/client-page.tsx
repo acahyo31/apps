@@ -59,7 +59,9 @@ export default function ShiftManagementClientPage({
   const [searchTerm, setSearchTerm] = useState('');
   const [siteFilter, setSiteFilter] = useState('all');
   const [positionFilter, setPositionFilter] = useState('all');
-  const [dirtyShifts, setDirtyShifts] = useState<Record<string, string>>({});
+  
+  // State to track unsaved changes
+  const [dirtyFields, setDirtyFields] = useState<Record<string, Partial<Pick<Employee, 'shift' | 'vehicleUnitNumber'>>>>({});
   
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeWithPosition | null>(null);
@@ -82,26 +84,32 @@ export default function ShiftManagementClientPage({
     });
   }, [employees, searchTerm, siteFilter, positionFilter, sites]);
 
-  const handleShiftChange = (employeeId: string, newShift: string) => {
+  const handleValueChange = (employeeId: string, field: 'shift' | 'vehicleUnitNumber', value: string) => {
     setEmployees((prev) =>
-      prev.map((emp) => (emp.id === employeeId ? { ...emp, shift: newShift as any } : emp))
+      prev.map((emp) => (emp.id === employeeId ? { ...emp, [field]: value } : emp))
     );
-    setDirtyShifts((prev) => ({ ...prev, [employeeId]: newShift }));
+    setDirtyFields((prev) => ({
+      ...prev,
+      [employeeId]: {
+        ...prev[employeeId],
+        [field]: value,
+      },
+    }));
   };
 
   const handleSave = async (employeeId: string) => {
     if (!user) return;
-    const shift = dirtyShifts[employeeId];
-    if (!shift) return;
+    const changes = dirtyFields[employeeId];
+    if (!changes) return;
 
     startSaving(async () => {
       try {
-        await updateEmployee(employeeId, { shift: shift as any }, user.id, user.name, user.role);
+        await updateEmployee(employeeId, changes, user.id, user.name, user.role);
         toast({
           title: 'Sukses!',
-          description: `Shift untuk karyawan telah diperbarui.`,
+          description: `Data karyawan telah diperbarui.`,
         });
-        setDirtyShifts((prev) => {
+        setDirtyFields((prev) => {
           const newDirty = { ...prev };
           delete newDirty[employeeId];
           return newDirty;
@@ -110,7 +118,7 @@ export default function ShiftManagementClientPage({
         toast({
           variant: 'destructive',
           title: 'Error',
-          description: 'Gagal memperbarui shift.',
+          description: 'Gagal memperbarui data karyawan.',
         });
       }
     });
@@ -131,9 +139,9 @@ export default function ShiftManagementClientPage({
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <CardTitle>Kelola Shift Karyawan</CardTitle>
+              <CardTitle>Kelola Shift & Unit Kendaraan</CardTitle>
               <CardDescription>
-                Ubah jadwal shift untuk karyawan di proyek Anda.
+                Ubah jadwal shift dan nomor unit kendaraan untuk karyawan di proyek Anda.
               </CardDescription>
             </div>
             <div className="flex flex-col md:flex-row gap-2">
@@ -171,6 +179,7 @@ export default function ShiftManagementClientPage({
                 <TableHead>Nama Karyawan</TableHead>
                 <TableHead>Jabatan</TableHead>
                 <TableHead className="w-[200px]">Shift</TableHead>
+                <TableHead className="w-[200px]">No. Unit Kendaraan</TableHead>
                 <TableHead className="w-[120px] text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -197,7 +206,7 @@ export default function ShiftManagementClientPage({
                     <TableCell>
                       <Select
                         value={emp.shift || 'Regular'}
-                        onValueChange={(value) => handleShiftChange(emp.id, value)}
+                        onValueChange={(value) => handleValueChange(emp.id, 'shift', value)}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -209,13 +218,20 @@ export default function ShiftManagementClientPage({
                         </SelectContent>
                       </Select>
                     </TableCell>
+                     <TableCell>
+                      <Input
+                        value={emp.vehicleUnitNumber || ''}
+                        onChange={(e) => handleValueChange(emp.id, 'vehicleUnitNumber', e.target.value)}
+                        placeholder="e.g., DT-01"
+                      />
+                    </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="sm"
                         onClick={() => handleSave(emp.id)}
-                        disabled={isSaving || !dirtyShifts[emp.id]}
+                        disabled={isSaving || !dirtyFields[emp.id]}
                       >
-                        {isSaving && dirtyShifts[emp.id] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        {isSaving && dirtyFields[emp.id] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         Simpan
                       </Button>
                     </TableCell>
@@ -223,7 +239,7 @@ export default function ShiftManagementClientPage({
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">
+                  <TableCell colSpan={5} className="h-24 text-center">
                     Tidak ada karyawan ditemukan.
                   </TableCell>
                 </TableRow>
