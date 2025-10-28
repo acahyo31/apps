@@ -90,14 +90,7 @@ export default function EditEmployeePageClient({ employee, departments, position
   const [positionToAdd, setPositionToAdd] = useState('');
   const [accountType, setAccountType] = useState<'pribadi' | 'keluarga' | undefined>();
 
-  const filteredPositions = useMemo(() => {
-    const selectedSite = sites.find(s => s.id === siteId);
-    if (!selectedSite) return positions.filter(p => !p.projectName);
-
-    return positions.filter(p => !p.projectName || p.projectName === selectedSite.name);
-  }, [positions, siteId, sites]);
-
-
+  
   useEffect(() => {
     const fetchUsers = async () => {
         const usersData = await getUsers();
@@ -114,6 +107,16 @@ export default function EditEmployeePageClient({ employee, departments, position
     if (initialSite) {
         setSiteId(initialSite.id);
     }
+    
+    // Set selected positions first, before filtering based on site
+    setSelectedPositions(
+        (employee.positions || [])
+            .map(posName => {
+                const pos = positions.find(p => p.name === posName);
+                return pos ? { id: pos.id, name: pos.name } : null;
+            })
+            .filter((p): p is SelectedPosition => p !== null)
+    );
 
     setDateOfBirth(dob);
     setMessEntryDate(med);
@@ -129,16 +132,16 @@ export default function EditEmployeePageClient({ employee, departments, position
     }
     
     setCanGeneratePayslip(employee.canGeneratePayslip ?? true);
-    setSelectedPositions(
-        (employee.positions || [])
-            .map(posName => {
-                const pos = positions.find(p => p.name === posName);
-                return pos ? { id: pos.id, name: pos.name } : null;
-            })
-            .filter((p): p is SelectedPosition => p !== null)
-    );
     setAccountType(employee.accountType);
   }, [employee, positions, sites]);
+  
+  const filteredPositions = useMemo(() => {
+    const selectedSite = sites.find(s => s.id === siteId);
+    if (!selectedSite) return positions.filter(p => !p.projectName);
+
+    return positions.filter(p => !p.projectName || p.projectName === selectedSite.name);
+  }, [positions, siteId, sites]);
+
 
   useEffect(() => {
     if (contractStartDate && contractDurationMonths !== undefined && contractDurationMonths > 0) {
